@@ -1,0 +1,412 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		119D3F56AA5921167C1A8362 /* BoardScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E05C3C63DD28C975881A1A /* BoardScene.swift */; };
+		16FDE22E0D5E4B1B9CBA94F1 /* BoardScene+Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB28E15E74B4DF76677EC9 /* BoardScene+Effects.swift */; };
+		1DE45F680031EC6455ECFDA6 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 715E7E336BBB55EA49AC4C38 /* Settings.swift */; };
+		3BFBD38BA84E5B2455FA56D9 /* Layouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FFCB1E499BD62136511AF1E /* Layouts.swift */; };
+		3D00D507B9CB324F31695820 /* GameCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8986809263D6B6D28F2E5FCF /* GameCore */; };
+		449EAB19013DEEEFB3DA5C4B /* GameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006524C567AD186C45C2DB9B /* GameController.swift */; };
+		8BF61ED4725BDEC91A9B3A02 /* HingeReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00C0B3044D40E551E6692D2 /* HingeReader.swift */; };
+		8CA98E31EF1F9FEDDC311B5E /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A10DE9F44A5E1B65FB8E54 /* GameScreen.swift */; };
+		9123EFFAC54E10938316E6FA /* CamelDropApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */; };
+		93C17A5D9AA2C18F15DDC803 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8A2C7B8EFC4255B5502BFD76 /* PrivacyInfo.xcprivacy */; };
+		988F09202DEBF8C1DE291C14 /* GameCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */; };
+		C1B865568C736E052CD680C3 /* CamelMascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */; };
+		C45D1040184457A3455BD5C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79045AF475AA53FE9D058AFB /* SettingsView.swift */; };
+		E244F544E0168367CF2EFBD7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A4140EB03984993203A09EB /* Assets.xcassets */; };
+		EE2D2616B6DAC0DC393020FA /* TitleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E790FF00287AEF3774B4B2C /* TitleScreen.swift */; };
+		FCE31581059FEC52D84468EE /* SoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA566139EF8E0FB9279445E0 /* SoundEngine.swift */; };
+		FD5C51330A5BED45C888112E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0066F148E4C89378D9854EB6 /* Theme.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		006524C567AD186C45C2DB9B /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
+		0066F148E4C89378D9854EB6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		019D13E8273C818317E670D2 /* CamelDrop.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CamelDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenter.swift; sourceTree = "<group>"; };
+		0FFCB1E499BD62136511AF1E /* Layouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layouts.swift; sourceTree = "<group>"; };
+		2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamelMascot.swift; sourceTree = "<group>"; };
+		4A4140EB03984993203A09EB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A308CD4661502C98A8E8F6E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5E790FF00287AEF3774B4B2C /* TitleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleScreen.swift; sourceTree = "<group>"; };
+		66E05C3C63DD28C975881A1A /* BoardScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardScene.swift; sourceTree = "<group>"; };
+		715E7E336BBB55EA49AC4C38 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		7186DC6DA19B0FF722E64D9A /* CamelDrop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CamelDrop.entitlements; sourceTree = "<group>"; };
+		79045AF475AA53FE9D058AFB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		8A2C7B8EFC4255B5502BFD76 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		92DB28E15E74B4DF76677EC9 /* BoardScene+Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Effects.swift"; sourceTree = "<group>"; };
+		A8A10DE9F44A5E1B65FB8E54 /* GameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScreen.swift; sourceTree = "<group>"; };
+		AF0228732D5DBF2D83288962 /* GameCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GameCore; path = ../GameCore; sourceTree = SOURCE_ROOT; };
+		BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamelDropApp.swift; sourceTree = "<group>"; };
+		C00C0B3044D40E551E6692D2 /* HingeReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HingeReader.swift; sourceTree = "<group>"; };
+		DA566139EF8E0FB9279445E0 /* SoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEngine.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2323CBBF0701BC5599D9B942 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D00D507B9CB324F31695820 /* GameCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		6FC360C84FBE3152D6D03A49 /* CamelDrop */ = {
+			isa = PBXGroup;
+			children = (
+				4A4140EB03984993203A09EB /* Assets.xcassets */,
+				66E05C3C63DD28C975881A1A /* BoardScene.swift */,
+				92DB28E15E74B4DF76677EC9 /* BoardScene+Effects.swift */,
+				7186DC6DA19B0FF722E64D9A /* CamelDrop.entitlements */,
+				BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */,
+				2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */,
+				0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */,
+				006524C567AD186C45C2DB9B /* GameController.swift */,
+				A8A10DE9F44A5E1B65FB8E54 /* GameScreen.swift */,
+				C00C0B3044D40E551E6692D2 /* HingeReader.swift */,
+				5A308CD4661502C98A8E8F6E /* Info.plist */,
+				0FFCB1E499BD62136511AF1E /* Layouts.swift */,
+				8A2C7B8EFC4255B5502BFD76 /* PrivacyInfo.xcprivacy */,
+				715E7E336BBB55EA49AC4C38 /* Settings.swift */,
+				79045AF475AA53FE9D058AFB /* SettingsView.swift */,
+				DA566139EF8E0FB9279445E0 /* SoundEngine.swift */,
+				0066F148E4C89378D9854EB6 /* Theme.swift */,
+				5E790FF00287AEF3774B4B2C /* TitleScreen.swift */,
+			);
+			path = CamelDrop;
+			sourceTree = "<group>";
+		};
+		80A68576585129BC5207B1FC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				019D13E8273C818317E670D2 /* CamelDrop.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		87590CCC7A023DB903C65EBD = {
+			isa = PBXGroup;
+			children = (
+				6FC360C84FBE3152D6D03A49 /* CamelDrop */,
+				FEB848E39BAFDAD65DBFC4BA /* Packages */,
+				80A68576585129BC5207B1FC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FEB848E39BAFDAD65DBFC4BA /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				AF0228732D5DBF2D83288962 /* GameCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4C18F67C17DC49EE88060C36 /* CamelDrop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E6423BFE0700243F136ABC01 /* Build configuration list for PBXNativeTarget "CamelDrop" */;
+			buildPhases = (
+				A784C38B39E1E5B9224C3FCD /* Sources */,
+				30659A7E5F9B5303B9C498AD /* Resources */,
+				2323CBBF0701BC5599D9B942 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CamelDrop;
+			packageProductDependencies = (
+				8986809263D6B6D28F2E5FCF /* GameCore */,
+			);
+			productName = CamelDrop;
+			productReference = 019D13E8273C818317E670D2 /* CamelDrop.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EAEFB531C838A4873A7C64E7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 4AB7FB09897F4DA8A0F6AAC1 /* Build configuration list for PBXProject "CamelDrop" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 87590CCC7A023DB903C65EBD;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B9D3878A6D01CDF511E59D79 /* XCLocalSwiftPackageReference "../GameCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 80A68576585129BC5207B1FC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4C18F67C17DC49EE88060C36 /* CamelDrop */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		30659A7E5F9B5303B9C498AD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E244F544E0168367CF2EFBD7 /* Assets.xcassets in Resources */,
+				93C17A5D9AA2C18F15DDC803 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A784C38B39E1E5B9224C3FCD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16FDE22E0D5E4B1B9CBA94F1 /* BoardScene+Effects.swift in Sources */,
+				119D3F56AA5921167C1A8362 /* BoardScene.swift in Sources */,
+				9123EFFAC54E10938316E6FA /* CamelDropApp.swift in Sources */,
+				C1B865568C736E052CD680C3 /* CamelMascot.swift in Sources */,
+				988F09202DEBF8C1DE291C14 /* GameCenter.swift in Sources */,
+				449EAB19013DEEEFB3DA5C4B /* GameController.swift in Sources */,
+				8CA98E31EF1F9FEDDC311B5E /* GameScreen.swift in Sources */,
+				8BF61ED4725BDEC91A9B3A02 /* HingeReader.swift in Sources */,
+				3BFBD38BA84E5B2455FA56D9 /* Layouts.swift in Sources */,
+				1DE45F680031EC6455ECFDA6 /* Settings.swift in Sources */,
+				C45D1040184457A3455BD5C3 /* SettingsView.swift in Sources */,
+				FCE31581059FEC52D84468EE /* SoundEngine.swift in Sources */,
+				FD5C51330A5BED45C888112E /* Theme.swift in Sources */,
+				EE2D2616B6DAC0DC393020FA /* TitleScreen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		08A8BF6702B64215BB50D2F4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		21814A6AEDCDFC2478363B54 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = CamelDrop/CamelDrop.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CamelDrop/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Camel Drop";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cameldrop.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		973B535E7B7F0F96B3B8F0A0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = CamelDrop/CamelDrop.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CamelDrop/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Camel Drop";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cameldrop.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DB4C9388B5EEDC000E34304C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4AB7FB09897F4DA8A0F6AAC1 /* Build configuration list for PBXProject "CamelDrop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DB4C9388B5EEDC000E34304C /* Debug */,
+				08A8BF6702B64215BB50D2F4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E6423BFE0700243F136ABC01 /* Build configuration list for PBXNativeTarget "CamelDrop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				21814A6AEDCDFC2478363B54 /* Debug */,
+				973B535E7B7F0F96B3B8F0A0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B9D3878A6D01CDF511E59D79 /* XCLocalSwiftPackageReference "../GameCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../GameCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8986809263D6B6D28F2E5FCF /* GameCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GameCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EAEFB531C838A4873A7C64E7 /* Project object */;
+}
