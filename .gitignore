@@ -9,3 +9,7 @@
 DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# Personal signing (Team ID) and local device builds
+CamelDrop/Signing.local.xcconfig
+build/

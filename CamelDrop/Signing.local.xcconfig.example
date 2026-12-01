@@ -1,0 +1,7 @@
+// Copy to Signing.local.xcconfig and fill in. Not committed.
+
+// Xcode → Settings → Accounts → your Apple ID → "(Personal Team)" → Team ID (10 characters).
+DEVELOPMENT_TEAM = ABCDE12345
+
+// A bundle ID nobody else has registered. Use your own name, e.g. com.yourname.cameldrop
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.cameldrop

@@ -1,11 +1,10 @@
 import SwiftUI
 import GameCore
 
-/// Home screen: pick a mode, open settings or the leaderboards.
+/// Home screen: pick a mode or open settings.
 struct TitleScreen: View {
     let onStart: (GameMode) -> Void
     @State private var showSettings = false
-    private let gameCenter = GameCenter.shared
 
     var body: some View {
         ZStack {
@@ -36,14 +35,7 @@ struct TitleScreen: View {
                                 .frame(maxWidth: 420)
                         }
 
-                        HStack(spacing: 12) {
-                            SmallButton(symbol: "gearshape.fill", title: "설정") { showSettings = true }
-                            SmallButton(symbol: "trophy.fill", title: "순위표") {
-                                gameCenter.showLeaderboards()
-                            }
-                            .disabled(!gameCenter.isAuthenticated)
-                            .opacity(gameCenter.isAuthenticated ? 1 : 0.45)
-                        }
+                        SmallButton(symbol: "gearshape.fill", title: "설정") { showSettings = true }
                     }
                     .padding(.horizontal, 20)
                     .padding(.vertical, 24)

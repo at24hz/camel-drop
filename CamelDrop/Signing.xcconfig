@@ -1,0 +1,9 @@
+// Signing for installing on your own iPhone with a free Apple ID (no developer program).
+// Put your Team ID — and, if Xcode says the bundle ID is taken, your own bundle ID —
+// in Signing.local.xcconfig next to this file. Git ignores that file.
+// Start from Signing.local.xcconfig.example.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.cameldrop.app
+CODE_SIGN_STYLE = Automatic
+
+#include? "Signing.local.xcconfig"

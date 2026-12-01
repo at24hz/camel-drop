@@ -20,7 +20,6 @@ struct RootView: View {
     }
 
     @State private var screen: Screen = .title
-    @Bindable private var gameCenter = GameCenter.shared
 
     var body: some View {
         Group {
@@ -40,11 +39,6 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.25), value: screen)
         .onAppear {
             SoundEngine.shared.start()
-            gameCenter.authenticate()
-        }
-        .sheet(isPresented: Binding(get: { gameCenter.signInController != nil },
-                                    set: { if !$0 { gameCenter.signInController = nil } })) {
-            if let controller = gameCenter.signInController { SignInHost(controller: controller) }
         }
     }
 }

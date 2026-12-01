@@ -156,7 +156,7 @@ final class GameController {
         }
     }
 
-    /// Records the run locally and on Game Center.
+    /// Records the run as a local best.
     private func finishRun() {
         let mode = config.mode
         let value: Double? = switch mode {
@@ -166,7 +166,6 @@ final class GameController {
         var isNewBest = false
         if let value, value > 0 {
             isNewBest = Records.submit(value, for: mode)
-            GameCenter.shared.submit(value, for: mode)
         }
         result = RunResult(mode: mode, value: value, isNewBest: isNewBest, best: Records.best(for: mode))
     }

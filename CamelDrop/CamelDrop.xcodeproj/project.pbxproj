@@ -17,7 +17,6 @@
 		8CA98E31EF1F9FEDDC311B5E /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A10DE9F44A5E1B65FB8E54 /* GameScreen.swift */; };
 		9123EFFAC54E10938316E6FA /* CamelDropApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */; };
 		93C17A5D9AA2C18F15DDC803 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8A2C7B8EFC4255B5502BFD76 /* PrivacyInfo.xcprivacy */; };
-		988F09202DEBF8C1DE291C14 /* GameCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */; };
 		C1B865568C736E052CD680C3 /* CamelMascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */; };
 		C45D1040184457A3455BD5C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79045AF475AA53FE9D058AFB /* SettingsView.swift */; };
 		E244F544E0168367CF2EFBD7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A4140EB03984993203A09EB /* Assets.xcassets */; };
@@ -30,7 +29,6 @@
 		006524C567AD186C45C2DB9B /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
 		0066F148E4C89378D9854EB6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		019D13E8273C818317E670D2 /* CamelDrop.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CamelDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenter.swift; sourceTree = "<group>"; };
 		0FFCB1E499BD62136511AF1E /* Layouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layouts.swift; sourceTree = "<group>"; };
 		2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamelMascot.swift; sourceTree = "<group>"; };
 		4A4140EB03984993203A09EB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -38,7 +36,6 @@
 		5E790FF00287AEF3774B4B2C /* TitleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleScreen.swift; sourceTree = "<group>"; };
 		66E05C3C63DD28C975881A1A /* BoardScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardScene.swift; sourceTree = "<group>"; };
 		715E7E336BBB55EA49AC4C38 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
-		7186DC6DA19B0FF722E64D9A /* CamelDrop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CamelDrop.entitlements; sourceTree = "<group>"; };
 		79045AF475AA53FE9D058AFB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		8A2C7B8EFC4255B5502BFD76 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		92DB28E15E74B4DF76677EC9 /* BoardScene+Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardScene+Effects.swift"; sourceTree = "<group>"; };
@@ -47,6 +44,7 @@
 		BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamelDropApp.swift; sourceTree = "<group>"; };
 		C00C0B3044D40E551E6692D2 /* HingeReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HingeReader.swift; sourceTree = "<group>"; };
 		DA566139EF8E0FB9279445E0 /* SoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEngine.swift; sourceTree = "<group>"; };
+		"TEMP_3FBA87C1-3876-4467-B28F-310940F7851D" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,10 +65,8 @@
 				4A4140EB03984993203A09EB /* Assets.xcassets */,
 				66E05C3C63DD28C975881A1A /* BoardScene.swift */,
 				92DB28E15E74B4DF76677EC9 /* BoardScene+Effects.swift */,
-				7186DC6DA19B0FF722E64D9A /* CamelDrop.entitlements */,
 				BCE4E66DFDF096E48ACB07F2 /* CamelDropApp.swift */,
 				2C1B962E8D2A623EA428EE64 /* CamelMascot.swift */,
-				0A937F0B8CE3FFBD27A6E323 /* GameCenter.swift */,
 				006524C567AD186C45C2DB9B /* GameController.swift */,
 				A8A10DE9F44A5E1B65FB8E54 /* GameScreen.swift */,
 				C00C0B3044D40E551E6692D2 /* HingeReader.swift */,
@@ -111,6 +107,14 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		"TEMP_9FDDD9C0-6CA1-44F2-B724-18F32720F124" /* CamelDrop */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_3FBA87C1-3876-4467-B28F-310940F7851D" /* Signing.xcconfig */,
+			);
+			path = CamelDrop;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -143,6 +147,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					4C18F67C17DC49EE88060C36 = {
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 4AB7FB09897F4DA8A0F6AAC1 /* Build configuration list for PBXProject "CamelDrop" */;
@@ -188,7 +195,6 @@
 				119D3F56AA5921167C1A8362 /* BoardScene.swift in Sources */,
 				9123EFFAC54E10938316E6FA /* CamelDropApp.swift in Sources */,
 				C1B865568C736E052CD680C3 /* CamelMascot.swift in Sources */,
-				988F09202DEBF8C1DE291C14 /* GameCenter.swift in Sources */,
 				449EAB19013DEEEFB3DA5C4B /* GameController.swift in Sources */,
 				8CA98E31EF1F9FEDDC311B5E /* GameScreen.swift in Sources */,
 				8BF61ED4725BDEC91A9B3A02 /* HingeReader.swift in Sources */,
@@ -264,9 +270,9 @@
 		};
 		21814A6AEDCDFC2478363B54 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_3FBA87C1-3876-4467-B28F-310940F7851D" /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = CamelDrop/CamelDrop.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CamelDrop/Info.plist;
@@ -278,7 +284,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cameldrop.app;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -286,9 +291,9 @@
 		};
 		973B535E7B7F0F96B3B8F0A0 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_3FBA87C1-3876-4467-B28F-310940F7851D" /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = CamelDrop/CamelDrop.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CamelDrop/Info.plist;
@@ -300,7 +305,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cameldrop.app;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

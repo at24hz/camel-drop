@@ -1,6 +1,7 @@
 # Camel Drop
 
-iPhone Duo(폴더블)에 맞춘 낙하 블록 퍼즐 게임. 전통적인 규칙에 현대적인 네온 그래픽을 입힌다.
+iPhone Duo(폴더블)에 맞춘 낙하 블록 퍼즐 게임. 전통적인 규칙에 귀여운 젤리 블록과 낙타 마스코트를 입혔다.
+App Store에는 올리지 않고, 맥에 iPhone을 연결해 직접 설치해서 쓴다.
 
 ## 구성
 
@@ -27,8 +28,8 @@ cd GameCore && swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/Comm
 - [x] M1 일반 iPhone에서 플레이 가능한 기본 화면
 - [x] M2 iPhone Duo 화면 상태별 레이아웃
 - [x] M3 귀여운 비주얼, 파티클, 햅틱, 낙타 마스코트
-- [x] M4 사운드, 모드, 설정, Game Center
-- [x] M5 QA와 출시 준비 (코드 쪽)
+- [x] M4 사운드, 모드, 설정 (Game Center는 무료 서명에서 쓸 수 없어 제거)
+- [x] M5 QA, 아이콘, 내 폰 설치 준비
 
 ## 디버그 데모 (효과 확인용)
 
@@ -40,35 +41,46 @@ xcrun simctl spawn booted defaults write com.cameldrop.app CDDemoClear -bool YES
 
 끌 때는 `defaults delete com.cameldrop.app CDDemoClear`.
 
-## Game Center 설정 (출시 전 필요)
+## 내 폰에 설치하기 (무료 Apple ID)
 
-코드는 들어가 있고, 로그인하지 않았거나 설정이 없으면 로컬 최고 기록만 저장한다.
+Apple 개발자 프로그램(유료) 없이 설치한다. 대신 **설치한 앱은 7일 동안만 열린다.** 7일이 지나면 폰을 다시 연결해 `tools/install.sh`를 한 번 더 실행하면 된다. 기록과 설정은 그대로 남는다.
 
-1. Xcode에서 CamelDrop 타깃의 Signing에 본인 Team을 지정하고 번들 ID를 정한다 (현재 `com.cameldrop.app`).
-2. App Store Connect에서 앱을 만들고 Game Center를 켠 뒤 리더보드 3개를 만든다.
+### 맥에서 처음 한 번
+1. Xcode → Settings → Accounts에서 `+`를 눌러 본인 Apple ID로 로그인한다.
+   목록에 "(Personal Team)"이 생긴다. 이 팀을 고르면 오른쪽 위에 **Team ID**(10자리)가 보인다.
+2. 서명 파일을 만든다. 이 파일은 git에 올라가지 않는다.
+   ```bash
+   cp CamelDrop/Signing.local.xcconfig.example CamelDrop/Signing.local.xcconfig
+   ```
+   `DEVELOPMENT_TEAM`에 1번의 Team ID를 넣는다. `PRODUCT_BUNDLE_IDENTIFIER`에는 남과 겹치지 않는 ID를 넣는다. 예: `com.본인이름.cameldrop`.
 
-| 리더보드 ID | 정렬 | 값 |
-|---|---|---|
-| `cameldrop.marathon.score` | 높은 순 | 점수 |
-| `cameldrop.sprint40.time` | **낮은 순** | 1/100초 (예: 63.25초 → 6325) |
-| `cameldrop.ultra120.score` | 높은 순 | 점수 |
+### 폰마다 처음 한 번 (본인·지인 모두)
+1. 케이블로 맥에 연결하고, 폰에 뜨는 **'이 컴퓨터를 신뢰'**를 누른다.
+2. 폰의 **설정 → 개인정보 보호 및 보안 → 개발자 모드**를 켜고 재시동한다.
+   이 메뉴가 안 보이면 아래 설치를 한 번 시도한 뒤 다시 들어가 본다.
+3. 아래 설치 명령을 실행한다.
+4. 앱을 처음 열면 "신뢰하지 않는 개발자" 안내가 뜬다. **설정 → 일반 → VPN 및 기기 관리**에서 본인 Apple ID를 골라 **신뢰**를 누른다.
 
-## 출시 체크리스트
+### 설치 (그리고 7일마다 갱신)
+```bash
+tools/install.sh
+```
+- 연결된 iPhone을 찾아 Release로 빌드하고 설치한다. 처음 빌드는 몇 분 걸린다.
+- 여러 대가 연결되어 있으면 UDID 목록을 보여 준다. `tools/install.sh <UDID>`로 한 대씩 설치한다.
+- 처음에는 Xcode가 무료 인증서를 만들고 이 폰을 개인 팀에 등록한다. 맥 로그인 암호(키체인 접근)를 물으면 허용한다.
 
-### 준비 완료
-- [x] 앱 아이콘 1024×1024 (`tools/make_icon.swift`로 다시 만들 수 있음)
-- [x] 어두운 실행 화면 (흰 화면 깜빡임 없음)
-- [x] 개인정보 매니페스트 `PrivacyInfo.xcprivacy` (UserDefaults 사유 CA92.1, 추적 없음)
-- [x] 수출 규정 `ITSAppUsesNonExemptEncryption = NO`
-- [x] 버전 1.0 (1) — `project.yml`의 `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`
-- [x] Release 빌드 성공, 디버그 데모 코드는 Release에서 제외
-- [x] VoiceOver 라벨 (보드, 보관, 다음, 점수, 버튼 패드)
-- [x] iPhone Duo 접힘·반쯤 펼침(책·노트북)·펼침·회전 레이아웃
-- [x] 시뮬레이터 측정: 게임 중 CPU 약 10%(Mac 코어 1개 기준), 메모리 약 31MB
+### 무료 서명의 제한
+- 앱은 **7일** 뒤에 만료된다. 다시 설치하면 데이터는 유지된다.
+- 한 폰에 무료 서명으로 설치한 앱은 **최대 3개**까지 동시에 쓸 수 있다.
+- 무료 팀은 일주일에 새로 등록할 수 있는 앱 ID 수에 제한이 있다. 번들 ID를 자주 바꾸지 않는다.
+- Game Center, 푸시 알림 같은 기능은 쓸 수 없다. 그래서 이 게임은 최고 기록을 폰 안에만 저장한다.
 
-### 직접 해야 하는 것
-- [ ] Xcode Signing에 Team 지정, 번들 ID 확정
-- [ ] App Store Connect 앱 생성, Game Center 리더보드 3개 (위 표)
-- [ ] 실제 기기에서 확인: 소리, 진동, 120Hz 부드러움, 접을 때 전환
-- [ ] 스토어 스크린샷 (접힘·펼침 화면), 설명, 연령 등급, 개인정보 처리방침 URL
-- [ ] TestFlight 배포
+## 품질 점검 결과
+- 앱 아이콘 1024×1024 (`tools/make_icon.swift`로 다시 만들 수 있음), 어두운 실행 화면
+- 개인정보 매니페스트 `PrivacyInfo.xcprivacy` (UserDefaults 사유 CA92.1, 추적 없음)
+- 버전 1.0 (1): `project.yml`의 `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`
+- Release 빌드 성공. 디버그 데모 코드는 Release에서 빠짐
+- VoiceOver 라벨 (보드, 보관, 다음, 점수, 버튼 패드)
+- iPhone Duo 접힘·반쯤 펼침(책·노트북)·펼침·회전 레이아웃
+- 시뮬레이터 측정: 게임 중 CPU 약 10%(Mac 코어 1개 기준), 메모리 약 31MB
+- **실기기에서 아직 확인하지 않음:** 소리, 진동, 120Hz 부드러움, 접을 때 전환
