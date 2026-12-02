@@ -87,6 +87,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 .tagline { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--label); }
 
 .mode-cards { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.mode-cards.row { max-width: 760px; flex-direction: row; gap: 14px; }
+.mode-cards.row .mode-card { flex: 1; }
 
 .mode-card {
   display: flex;
@@ -140,14 +142,105 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 /* MARK: Game */
 
 #game {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 12px);
   touch-action: none;
 }
+#game > div { width: 100%; height: 100%; }
 
+/* Compact: header above the board. */
+.lay-compact { display: flex; flex-direction: column; gap: 8px; }
 .hud { flex: none; height: 62px; display: flex; gap: 6px; align-items: stretch; }
+
+/* Wide: board in the middle, panels on both sides. */
+.lay-wide { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.lay-wide .board-area, .lay-laptop .board-area { flex: none; }
+.side { flex: none; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side.left { align-items: stretch; }
+.side.right { align-items: stretch; }
+.side.right .pause-btn { align-self: flex-end; }
+.side .spacer, .controls .spacer { flex: 1; }
+.side .mascot { align-self: center; }
+.panel.vpanel { flex: none; width: auto; padding: 8px 6px 12px; gap: 8px; border-radius: 18px; }
+.panel.vpanel canvas { flex: none; }
+.logo.small { font-size: 26px; white-space: nowrap; text-shadow: none; filter: drop-shadow(0 0 6px rgba(255, 143, 199, 0.5)); }
+.score-pill.big { height: 36px; font-size: 19px; align-self: flex-start; }
+.score-pill.big .star { font-size: 15px; }
+.chips { display: flex; gap: 8px; }
+.chips.column { flex-direction: column; }
+.chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1.5px solid var(--panel-stroke);
+}
+.chip span { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--label); white-space: nowrap; }
+.chip b { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* Tabletop (half open like a book): board on one page, buttons on the other. */
+.lay-tabletop { display: flex; gap: var(--gutter, 40px); }
+.lay-tabletop .page { flex: none; width: var(--page); height: 100%; }
+.lay-tabletop .board-area { height: 100%; }
+.controls { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.controls .top-row { display: flex; align-items: center; gap: 8px; }
+.controls .title-score { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.controls .logo.small { font-size: 22px; }
+.controls .preview-row { display: flex; gap: 8px; height: 72px; }
+.controls .preview-row .hold-box { width: 72px; }
+.controls .stats { font-size: 13px; }
+.controls .pad { align-self: center; }
+
+/* Laptop (half open, upright top half): board above the fold, buttons below. */
+.lay-laptop { display: flex; flex-direction: column; gap: var(--gutter, 40px); }
+.lay-laptop .half { flex: none; height: var(--page); }
+.lay-laptop .upper { display: flex; justify-content: center; align-items: flex-start; gap: 12px; }
+.lay-laptop .side { gap: 10px; }
+.lay-laptop .lower { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; }
+.lay-laptop .title-row { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lay-laptop .logo.small { font-size: 22px; }
+
+/* Button pad. */
+.pad { display: flex; flex-direction: column; align-items: center; gap: 12px; --b: var(--pad, 72px); }
+.pad-row { display: flex; gap: 14px; }
+.pad-btn {
+  width: var(--b);
+  height: var(--b);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fff;
+  font-weight: 900;
+  font-size: calc(var(--b) * 0.22);
+  background: linear-gradient(180deg, var(--c1), var(--c2));
+  box-shadow: 0 5px 0 var(--c3);
+  transition: transform 0.08s, box-shadow 0.08s;
+  touch-action: none;
+}
+.pad-btn svg { width: calc(var(--b) * 0.38); height: calc(var(--b) * 0.38); }
+.pad-btn.pressed { transform: translateY(4px); box-shadow: 0 1px 0 var(--c3); }
+.pad-btn.long { width: calc(var(--b) * 3 + 28px); height: calc(var(--b) * 0.7); }
+.pad-btn.long svg { width: calc(var(--b) * 0.3); height: calc(var(--b) * 0.3); }
+.pad-btn.purple { --c1: #C77DFF; --c2: #9D5CFF; --c3: #663CA6; }
+.pad-btn.pink { --c1: #FF8FC7; --c2: #FF6B8B; --c3: #A6455A; }
+.pad-btn.blue { --c1: #5CE1E6; --c2: #4D96FF; --c3: #3262A5; }
+.pad-btn.green { --c1: #6BCB77; --c2: #3FAE5A; --c3: #29713A; }
+.pad-btn.yellow { --c1: #FFD93D; --c2: #FF9F45; --c3: #A6672D; }
+
+/* Mascot hop on a line clear. */
+.mascot.hop { animation: hop 0.53s ease-out; }
+@keyframes hop {
+  0% { transform: none; }
+  34% { transform: translateY(-30%) rotate(-6deg); }
+  70% { transform: translateY(4%) rotate(1deg); }
+  100% { transform: none; }
+}
+.mascot.breathe:not(.hop) { animation: breathe 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 
 .panel {
   position: relative;
@@ -209,6 +302,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 
 .board-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 #board { display: block; }
+body > #board { display: none; }
 
 /* MARK: Overlays */
 
@@ -341,6 +435,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 .toggle input:checked + i { background: var(--pink); }
 .toggle input:checked + i::after { transform: translateX(20px); }
 .toggle input:focus-visible + i { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+.select-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 14px; font-size: 16px; }
+.select-row select {
+  max-width: 60%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--pink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
 
 .slider { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; font-size: 16px; }
 .slider .line { display: flex; justify-content: space-between; }

@@ -37,27 +37,9 @@
 
   <!-- Game -->
   <section id="game" class="screen hidden" aria-label="게임 화면">
-    <header class="hud">
-      <div class="panel hold-box" id="hold-box">
-        <span class="tag">보관</span>
-        <canvas id="hold" aria-label="보관: 비어 있음"></canvas>
-      </div>
-      <div class="panel next-box">
-        <span class="tag">다음</span>
-        <canvas id="next" aria-label="다음 블록"></canvas>
-      </div>
-      <div class="score-box">
-        <div class="score-pill" aria-live="off"><span class="star">★</span><span id="score">0</span></div>
-        <div id="stats" class="stats"></div>
-      </div>
-      <button id="pause" class="pause-btn" type="button" aria-label="일시정지">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
-      </button>
-    </header>
-    <div id="board-area" class="board-area">
-      <canvas id="board" aria-label="게임 보드. 좌우로 끌어 이동, 탭해서 회전, 아래로 튕겨 바로 내리기, 위로 튕겨 보관"></canvas>
-    </div>
+    <!-- Filled by js/layout.js for the current screen arrangement. -->
   </section>
+  <canvas id="board" aria-label="게임 보드. 좌우로 끌어 이동, 탭해서 회전, 아래로 튕겨 바로 내리기, 위로 튕겨 보관"></canvas>
 
   <!-- Pause / result -->
   <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
@@ -96,6 +78,20 @@
           <label class="toggle"><span>반짝이 효과</span><input type="checkbox" data-setting="sparklyEffects"><i></i></label>
         </div>
         <p class="foot">반짝이 효과는 별·하트 파티클, 말랑한 착지, 화면 흔들림이에요. 기기의 '동작 줄이기'를 켜도 꺼져요.</p>
+        <h3>화면</h3>
+        <div class="group">
+          <label class="select-row">
+            <span>화면 배치</span>
+            <select data-setting="layout">
+              <option value="auto">자동</option>
+              <option value="compact">세로 (접힘)</option>
+              <option value="wide">넓게 (펼침)</option>
+              <option value="tabletop">책 모양 (반쯤 접힘)</option>
+              <option value="laptop">노트북 모양 (반쯤 접힘)</option>
+            </select>
+          </label>
+        </div>
+        <p class="foot" id="layout-foot">자동은 화면 비율을 보고 세로·넓게를 고르고, 기기가 반쯤 접힌 상태를 알려 주면 책·노트북 모양으로 바꿔요. 반쯤 접힌 상태를 브라우저가 알려 주지 않으면 여기서 직접 고르세요.</p>
         <h3>조작</h3>
         <div class="group">
           <label class="slider">

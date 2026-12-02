@@ -1,16 +1,20 @@
-// App shell: screens, HUD, input and the frame loop. Ported from GameController.swift,
-// GameScreen.swift, TitleScreen.swift and SettingsView.swift.
+// App shell: screens, layouts, HUD, input and the frame loop. Ported from GameController.swift,
+// GameScreen.swift, Layouts.swift, TitleScreen.swift and SettingsView.swift.
 import { Game, Board, MODES, AutoRepeat, shapeCells } from './core.js';
-import { BoardView } from './board.js';
+import { BoardView, fitCell, boardFrame } from './board.js';
 import { drawDesert, drawCamel, drawMiniPiece, clearSpriteCaches, shaded } from './art.js';
 import { settings, MODE_INFO, Records, clock } from './settings.js';
 import { sound } from './sound.js';
+import { buildLayout, chooseMode, watchPosture } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const dprOf = () => window.devicePixelRatio || 1;
 
 const canVibrate = typeof navigator.vibrate === 'function';
 const haptics = (pattern) => { if (canVibrate && settings.haptics) navigator.vibrate(pattern); };
+
+const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
 // MARK: State
 
@@ -24,11 +28,19 @@ const boardView = new BoardView($('board'));
 let hudKey = '';
 let lastOverlayKey = '';
 
+/** Current screen arrangement and its elements. */
+let layoutMode = null;
+let refs = {};
+/** Mini-piece cell size (CSS px) for the hold and next previews in this layout. */
+let previewCell = 11;
+/** Bumped on every line clear so the mascot can celebrate. */
+let celebrateUntil = 0;
+let mascotKey = '';
+
 // MARK: Title
 
 const CARD_COLORS = { marathon: [0xff8fc7, 0xc77dff], sprint: [0x5ce1e6, 0x4d96ff], ultra: [0xffd93d, 0xff9f45] };
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
-const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
 function buildTitle() {
   const cards = $('mode-cards');
@@ -49,14 +61,16 @@ function buildTitle() {
         <span class="blurb">${info.blurb}</span>
         ${best !== null ? `<span class="best">최고 ${Records.format(best, key)}</span>` : ''}
       </span>
-      <span class="play">${PLAY_ICON}</span>`;
+      <span class="play">${PLAY_SVG}</span>`;
     button.addEventListener('click', () => {
       sound.play('tap');
       startGame(key);
     });
     cards.appendChild(button);
   }
-  drawCamel($('title-camel'), 110, 'happy');
+  const wide = window.innerWidth > window.innerHeight * 1.2 && window.innerWidth > 700;
+  $('mode-cards').classList.toggle('row', wide);
+  drawCamel($('title-camel'), wide ? 96 : 110, 'happy');
 }
 
 function showScreen(name) {
@@ -67,6 +81,7 @@ function showScreen(name) {
     hideOverlay();
     buildTitle();
   } else {
+    layoutMode = null; // rebuild for the current size
     layout();
   }
 }
@@ -86,6 +101,8 @@ function startGame(key) {
   result = null;
   heldDirection = null;
   hudKey = '';
+  mascotKey = '';
+  celebrateUntil = 0;
   boardView.effects = [];
   boardView.popups = [];
   showScreen('game');
@@ -115,6 +132,14 @@ function releaseDirection(direction) {
   if (heldDirection === direction) heldDirection = null;
 }
 
+/** Releases held inputs, e.g. when the layout changes and the touches that held them are gone. */
+function releaseAll() {
+  heldDirection = null;
+  if (game) game.isSoftDropping = false;
+  touch.id = null;
+  for (const b of document.querySelectorAll('.pad-btn.pressed')) b.classList.remove('pressed');
+}
+
 function togglePause() {
   if (!game) return;
   if (game.status === 'playing') game.pause(); else game.resume();
@@ -124,8 +149,7 @@ function togglePause() {
 function pauseGame() {
   if (!game || game.status !== 'playing') return;
   game.pause();
-  heldDirection = null;
-  game.isSoftDropping = false;
+  releaseAll();
   publish();
 }
 
@@ -143,10 +167,14 @@ function tick(dt) {
 function publish() {
   if (!game) return;
   const events = game.drainEvents();
-  if (events.length) boardView.handle(events, game, sound, haptics);
+  if (events.length) {
+    boardView.handle(events, game, sound, haptics);
+    if (events.some((e) => e.kind === 'cleared' && e.clear.lines > 0)) cheer();
+  }
   boardView.boardBefore = game.board.clone();
   updateHUD();
   if (!result && (game.status === 'gameOver' || game.status === 'finished')) finishRun();
+  updateMascot();
   updateOverlay();
 }
 
@@ -158,6 +186,111 @@ function finishRun() {
   let isNewBest = false;
   if (value !== null && value > 0) isNewBest = Records.submit(value, modeKey);
   result = { value, isNewBest, best: Records.best(modeKey) };
+}
+
+// MARK: Layouts
+
+function contentBox(el) {
+  const s = getComputedStyle(el);
+  return [
+    el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),
+    el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom),
+  ];
+}
+
+const px = (n) => `${Math.floor(n)}px`;
+
+function buildGame(mode) {
+  layoutMode = mode;
+  // Park the board canvas outside #game so rebuilding the layout does not destroy it.
+  document.body.appendChild(boardView.canvas);
+  refs = buildLayout($('game'), mode);
+  refs.boardArea.appendChild(boardView.canvas);
+  refs.pause.addEventListener('click', togglePause);
+  if (refs.pad) bindPad(refs.pad);
+  hudKey = '';
+  mascotKey = '';
+}
+
+/** Sizes everything for the current layout, the way Layouts.swift does. */
+function sizeGame() {
+  const [W, H] = contentBox($('game'));
+  const mode = layoutMode;
+
+  if (mode === 'compact') {
+    previewCell = 11;
+    boardView.layout(refs.boardArea.clientWidth, refs.boardArea.clientHeight);
+    return;
+  }
+
+  if (mode === 'wide') {
+    const spacing = 16, minSide = 130;
+    const cell = fitCell(W - (minSide + spacing) * 2, H);
+    const [bw, bh] = boardFrame(cell);
+    const side = Math.min(220, (W - bw) / 2 - spacing);
+    previewCell = Math.floor(Math.min(cell * 0.6, 18));
+    boardView.setCell(cell);
+    for (const s of [refs.sideL, refs.sideR]) { s.style.width = px(side); s.style.height = px(bh); }
+    sizeColumn(refs.hold, 1);
+    sizeColumn(refs.next, 5);
+    if (refs.mascot) refs.mascot.dataset.size = Math.round(Math.min(cell * 2.2, side * 0.8));
+    return;
+  }
+
+  if (mode === 'tabletop') {
+    const gutter = 40;
+    const page = (W - gutter) / 2;
+    const cell = fitCell(page, H);
+    previewCell = 13;
+    boardView.setCell(cell);
+    $('game').style.setProperty('--page', px(page));
+    $('game').style.setProperty('--gutter', px(gutter));
+    $('game').style.setProperty('--pad', px(Math.min(78, (page - 32) / 3)));
+    refs.mascot.dataset.size = 44;
+    return;
+  }
+
+  // laptop
+  const gutter = 40, spacing = 12, minSide = 110;
+  const page = (H - gutter) / 2;
+  const cell = fitCell(W - (minSide + spacing) * 2, page);
+  const [bw, bh] = boardFrame(cell);
+  const side = Math.min(180, (W - bw) / 2 - spacing);
+  previewCell = Math.floor(Math.min(cell * 0.6, 15));
+  boardView.setCell(cell);
+  $('game').style.setProperty('--page', px(page));
+  $('game').style.setProperty('--gutter', px(gutter));
+  $('game').style.setProperty('--pad', px(Math.min(88, (W - 28) / 3, (page - 80) / 2.8)));
+  for (const s of [refs.sideL, refs.sideR]) { s.style.width = px(side); s.style.height = px(bh); }
+  sizeColumn(refs.hold, 1);
+  sizeColumn(refs.next, 4);
+  refs.mascot.dataset.size = Math.round(Math.min(side * 0.7, 72));
+}
+
+/** Gives a vertical preview canvas room for `count` pieces. */
+function sizeColumn(canvas, count) {
+  const c = previewCell;
+  const h = count === 1 ? c * 2.4 : c * 2 + (count - 1) * (Math.floor(c * 0.8) * 2 + c * 0.7);
+  canvas.style.height = px(h + 4);
+}
+
+function layout() {
+  drawDesert($('bg'));
+  if (screen !== 'game') {
+    if (screen === 'title') buildTitle();
+    return;
+  }
+  const [W, H] = contentBox($('game'));
+  const mode = chooseMode(W, H, settings.layout);
+  if (mode !== layoutMode || !refs.boardArea || !refs.boardArea.isConnected) {
+    releaseAll();
+    buildGame(mode);
+  }
+  sizeGame();
+  if (game) {
+    updateHUD(true);
+    updateMascot(true);
+  }
 }
 
 // MARK: HUD
@@ -183,47 +316,117 @@ function sizeCanvas(c) {
 
 const spoken = (title, pieces) => (pieces.length ? `${title}: ${pieces.map((p) => p.toUpperCase()).join(', ')} 블록` : `${title}: 비어 있음`);
 
-function drawHold() {
-  const c = $('hold');
+function pieceSize(type, cell) {
+  const cells = shapeCells(type);
+  const xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
+  return [(Math.max(...xs) - Math.min(...xs) + 1) * cell, (Math.max(...ys) - Math.min(...ys) + 1) * cell];
+}
+
+/** Pieces in a row (compact, tabletop) or a column (wide, laptop), the nearest a little larger. */
+function drawPieces(c, pieces, vertical) {
   const ctx = sizeCanvas(c);
-  const dpr = dprOf();
-  if (game.holdPiece) drawMiniPiece(ctx, shapeCells(game.holdPiece), game.holdPiece, 11 * dpr, c.width / 2, c.height / 2);
-  $('hold-box').classList.toggle('dimmed', !game.canHold);
-  c.setAttribute('aria-label', spoken('보관', game.holdPiece ? [game.holdPiece] : []));
+  const base = previewCell * dprOf();
+  const sizes = pieces.map((_, i) => (i === 0 ? base : Math.floor(base * 0.8)));
+  const dims = pieces.map((p, i) => pieceSize(p, sizes[i]));
+  if (vertical) {
+    const gap = base * 0.7;
+    const total = dims.reduce((a, d) => a + d[1], 0) + gap * Math.max(0, pieces.length - 1);
+    let y = pieces.length === 1 ? (c.height - total) / 2 : base * 0.2;
+    if (pieces.length > 1 && total < c.height) y = (c.height - total) / 2;
+    pieces.forEach((p, i) => {
+      drawMiniPiece(ctx, shapeCells(p), p, sizes[i], c.width / 2, y + dims[i][1] / 2);
+      y += dims[i][1] + gap;
+    });
+  } else {
+    const gap = base * 0.9;
+    let x = (c.width - dims.reduce((a, d) => a + d[0], 0) - gap * (pieces.length - 1)) / 2;
+    pieces.forEach((p, i) => {
+      drawMiniPiece(ctx, shapeCells(p), p, sizes[i], x + dims[i][0] / 2, c.height / 2);
+      x += dims[i][0] + gap;
+    });
+  }
+}
+
+const isVertical = () => layoutMode === 'wide' || layoutMode === 'laptop';
+const nextCount = () => ({ compact: 3, wide: 5, tabletop: 4, laptop: 4 })[layoutMode] ?? 3;
+
+function drawHold() {
+  const pieces = game.holdPiece ? [game.holdPiece] : [];
+  drawPieces(refs.hold, pieces, isVertical());
+  refs.holdBox.classList.toggle('dimmed', !game.canHold);
+  refs.hold.setAttribute('aria-label', spoken('보관', pieces));
 }
 
 function drawNext() {
-  const c = $('next');
-  const ctx = sizeCanvas(c);
-  const dpr = dprOf();
-  const pieces = game.nextPieces.slice(0, 3);
-  const base = 11 * dpr;
-  const sizes = pieces.map((_, i) => (i === 0 ? base : Math.floor(base * 0.8)));
-  const widths = pieces.map((p, i) => {
-    const xs = shapeCells(p).map(([x]) => x);
-    return (Math.max(...xs) - Math.min(...xs) + 1) * sizes[i];
-  });
-  const gap = base * 0.9;
-  let x = (c.width - widths.reduce((a, b) => a + b, 0) - gap * (pieces.length - 1)) / 2;
-  pieces.forEach((p, i) => {
-    drawMiniPiece(ctx, shapeCells(p), p, sizes[i], x + widths[i] / 2, c.height / 2);
-    x += widths[i] + gap;
-  });
-  c.setAttribute('aria-label', spoken('다음', pieces));
+  const pieces = game.nextPieces.slice(0, nextCount());
+  drawPieces(refs.next, pieces, isVertical());
+  refs.next.setAttribute('aria-label', spoken('다음', pieces));
+}
+
+function renderStats(list) {
+  const el = refs.stats;
+  el.textContent = '';
+  if (el.classList.contains('chips')) {
+    for (const [title, value] of list) {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      const t = document.createElement('span');
+      t.textContent = title;
+      const v = document.createElement('b');
+      v.textContent = value;
+      chip.append(t, v);
+      el.appendChild(chip);
+    }
+  } else {
+    el.textContent = list.map(([t, v]) => `${t} ${v}`).join(' · ');
+  }
 }
 
 function updateHUD(force = false) {
-  const statLine = stats().map(([t, v]) => `${t} ${v}`).join(' · ');
-  const key = [game.score, statLine, game.holdPiece, game.canHold, game.nextPieces.slice(0, 3).join(''), game.status].join('|');
+  if (!refs.score) return;
+  const list = stats();
+  const statLine = list.map(([t, v]) => `${t} ${v}`).join(' · ');
+  const nextKey = game.nextPieces.slice(0, nextCount()).join('');
+  const key = [game.score, statLine, game.holdPiece, game.canHold, nextKey, game.status].join('|');
   if (key === hudKey && !force) return;
   const prev = hudKey.split('|');
   hudKey = key;
-  $('score').textContent = game.score.toLocaleString('ko-KR');
-  $('stats').textContent = statLine;
+  refs.score.textContent = game.score.toLocaleString('ko-KR');
+  if (force || prev[1] !== statLine) renderStats(list);
   if (force || prev[2] !== String(game.holdPiece) || prev[3] !== String(game.canHold)) drawHold();
-  if (force || prev[4] !== game.nextPieces.slice(0, 3).join('')) drawNext();
+  if (force || prev[4] !== nextKey) drawNext();
   const paused = game.status === 'paused';
-  $('pause').setAttribute('aria-label', paused ? '계속하기' : '일시정지');
+  if (force || prev[5] !== game.status) {
+    refs.pause.innerHTML = paused ? PLAY_SVG : PAUSE_SVG;
+    refs.pause.setAttribute('aria-label', paused ? '계속하기' : '일시정지');
+  }
+}
+
+// MARK: Mascot
+
+/** The camel hops and grins on every line clear, naps while paused and gets dizzy on game over. */
+function cheer() {
+  celebrateUntil = performance.now() + 1200;
+  const m = refs.mascot;
+  if (!m || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  m.classList.remove('hop');
+  void m.offsetWidth; // restart the animation
+  m.classList.add('hop');
+}
+
+function updateMascot(force = false) {
+  const m = refs.mascot;
+  if (!m || !game) return;
+  let mood = 'idle';
+  if (game.status === 'paused') mood = 'sleepy';
+  else if (game.status === 'gameOver') mood = 'dizzy';
+  else if (game.status === 'finished' || performance.now() < celebrateUntil) mood = 'happy';
+  const size = Number(m.dataset.size) || 60;
+  const key = `${mood}|${size}`;
+  if (key === mascotKey && !force) return;
+  mascotKey = key;
+  drawCamel(m, size, mood);
+  m.classList.toggle('breathe', mood !== 'dizzy');
 }
 
 // MARK: Overlay
@@ -244,7 +447,7 @@ function updateOverlay() {
   drawCamel($('overlay-camel'), 80, mood);
 
   const box = $('result');
-  box.innerHTML = '';
+  box.textContent = '';
   if (result) {
     const info = MODE_INFO[modeKey];
     const add = (cls, text) => {
@@ -303,10 +506,14 @@ function closeSettings() {
 function bindSettings() {
   for (const input of document.querySelectorAll('[data-setting]')) {
     const key = input.dataset.setting;
-    input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', () => {
-      settings[key] = input.type === 'checkbox' ? input.checked : Number(input.value);
+    const event = input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : 'input';
+    input.addEventListener(event, () => {
+      if (input.type === 'checkbox') settings[key] = input.checked;
+      else if (input.tagName === 'SELECT') settings[key] = input.value;
+      else settings[key] = Number(input.value);
       refreshSettingLabels();
       if (key === 'music') sound.updateMusic();
+      if (key === 'layout') layout();
     });
   }
   for (const button of document.querySelectorAll('[data-step]')) {
@@ -319,11 +526,51 @@ function bindSettings() {
   $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
 }
 
+// MARK: Button pad (half-open layouts)
+
+/** Big candy buttons for the lower page. Moves and soft drop repeat while held. */
+function bindPad(pad) {
+  for (const button of pad.querySelectorAll('[data-pad]')) {
+    const action = button.dataset.pad;
+    let held = false;
+    const press = (e) => {
+      e.preventDefault();
+      if (held) return;
+      held = true;
+      button.classList.add('pressed');
+      try { button.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      if (action === 'left' || action === 'right') pressDirection(action);
+      else if (action === 'soft') setSoftDrop(true);
+      else perform(action);
+    };
+    const release = () => {
+      if (!held) return;
+      held = false;
+      button.classList.remove('pressed');
+      if (action === 'left' || action === 'right') releaseDirection(action);
+      else if (action === 'soft') setSoftDrop(false);
+    };
+    button.addEventListener('pointerdown', press);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    // Keyboard and VoiceOver activation.
+    button.addEventListener('click', (e) => {
+      if (e.detail !== 0) return;
+      if (action === 'left') perform('moveLeft');
+      else if (action === 'right') perform('moveRight');
+      else if (action === 'soft') { setSoftDrop(true); setTimeout(() => setSoftDrop(false), 150); }
+      else perform(action);
+    });
+  }
+}
+
 // MARK: Touch controls
 
 /**
  * Drag sideways to move one column per cell width, drag down slowly to soft drop,
  * flick down to hard drop, flick up to hold, tap left/right half to rotate.
+ * In the half-open layouts only the board page takes gestures; the other page has buttons.
  */
 const touch = { id: null };
 
@@ -340,11 +587,19 @@ function velocity() {
   return [(last.x - first.x) / dt, (last.y - first.y) / dt];
 }
 
+function gestureZone() {
+  return layoutMode === 'tabletop' || layoutMode === 'laptop' ? refs.boardArea : $('game');
+}
+
 function onPointerDown(e) {
   if (!game || screen !== 'game' || touch.id !== null) return;
   if (e.target.closest('button')) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const zone = gestureZone();
+  if (!zone.contains(e.target)) return;
+  const rect = zone.getBoundingClientRect();
   touch.id = e.pointerId;
+  touch.mid = rect.left + rect.width / 2;
   touch.x0 = e.clientX;
   touch.y0 = e.clientY;
   touch.t0 = performance.now();
@@ -384,7 +639,7 @@ function onPointerUp(e) {
   const [vx, vy] = velocity();
   const duration = (performance.now() - touch.t0) / 1000;
   if (Math.hypot(dx, dy) < 12 && duration < 0.35) {
-    perform(e.clientX < window.innerWidth / 2 ? 'rotateCCW' : 'rotateCW');
+    perform(e.clientX < touch.mid ? 'rotateCCW' : 'rotateCW');
   } else if (vy > 1100 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy > cell) {
     perform('hardDrop');
   } else if (vy < -900 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy < -cell) {
@@ -412,37 +667,29 @@ function onKey(e) {
   if (handled) e.preventDefault();
 }
 
-// MARK: Layout and loop
-
-function layout() {
-  drawDesert($('bg'));
-  if (screen === 'game') {
-    const area = $('board-area');
-    boardView.layout(area.clientWidth, area.clientHeight);
-    if (game) updateHUD(true);
-  }
-}
+// MARK: Loop
 
 let last = null;
+let freezeUntil = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   // Clamp so a stall (backgrounding) does not drop pieces several rows.
   const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
   last = now;
   if (screen !== 'game' || !game) return;
-  tick(dt);
+  // The layout jumps while the device folds; give the player a beat to re-grip.
+  if (now >= freezeUntil) tick(dt);
+  updateMascot();
   boardView.render(game, dt);
 }
 
 // MARK: Boot
 
 function boot() {
-  buildTitle();
   bindSettings();
   showScreen('title');
 
   $('open-settings').addEventListener('click', openSettings);
-  $('pause').addEventListener('click', togglePause);
   $('btn-resume').addEventListener('click', togglePause);
   $('btn-restart').addEventListener('click', () => startGame(modeKey));
   $('btn-settings').addEventListener('click', openSettings);
@@ -486,11 +733,16 @@ function boot() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (boardView.dpr !== dprOf()) clearSpriteCaches();
+      const before = layoutMode;
       layout();
+      if (screen === 'game' && before && before !== layoutMode) {
+        freezeUntil = performance.now() + 600;
+      }
     }, 60);
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+  watchPosture(onResize);
   layout();
   requestAnimationFrame(frame);
 

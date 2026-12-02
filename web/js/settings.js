@@ -24,6 +24,7 @@ const DEFAULTS = {
   moveDelay: 0.167, // DAS
   moveRepeat: 0.033, // ARR; 0 slides straight to the wall
   startLevel: 1,
+  layout: 'auto', // auto | compact | wide | tabletop | laptop
 };
 
 export const settings = {};

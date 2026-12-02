@@ -8,6 +8,13 @@ import { settings } from './settings.js';
 
 export const MARGIN = 6;
 
+/** Largest whole-pixel cell size that fits a framed board into width × height. */
+export const fitCell = (width, height) =>
+  Math.max(4, Math.floor(Math.min((width - MARGIN * 2) / WIDTH, (height - MARGIN * 2) / VISIBLE_ROWS)));
+
+/** Board size including the frame margin. */
+export const boardFrame = (cell) => [cell * WIDTH + MARGIN * 2, cell * VISIBLE_ROWS + MARGIN * 2];
+
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 const easeIn = (t) => t * t;
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
@@ -35,7 +42,10 @@ export class BoardView {
 
   /** Sizes the canvas to the largest board that fits in width × height (CSS px). */
   layout(width, height) {
-    const cell = Math.max(4, Math.floor(Math.min((width - MARGIN * 2) / WIDTH, (height - MARGIN * 2) / VISIBLE_ROWS)));
+    this.setCell(fitCell(width, height));
+  }
+
+  setCell(cell) {
     const dpr = window.devicePixelRatio || 1;
     if (cell === this.cell && dpr === this.dpr) return;
     this.cell = cell;

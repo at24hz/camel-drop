@@ -1,6 +1,6 @@
 // Offline support: precache the whole app, serve cache-first, refresh in the background.
 // Bump VERSION whenever files change so installed copies pick up the update.
-const VERSION = 'camel-drop-v1';
+const VERSION = 'camel-drop-v2';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const FILES = [
   'js/art.js',
   'js/sound.js',
   'js/settings.js',
+  'js/layout.js',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
