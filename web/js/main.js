@@ -5,7 +5,7 @@ import { BoardView, fitCell, boardFrame } from './board.js';
 import { drawDesert, drawCamel, drawMiniPiece, clearSpriteCaches, shaded } from './art.js';
 import { settings, MODE_INFO, Records, clock } from './settings.js';
 import { sound } from './sound.js';
-import { buildLayout, chooseMode, watchPosture } from './layout.js';
+import { buildLayout, chooseMode, watchPosture, postureSupported } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const dprOf = () => window.devicePixelRatio || 1;
@@ -33,7 +33,10 @@ let layoutMode = null;
 let refs = {};
 /** Mini-piece cell size (CSS px) for the hold and next previews in this layout. */
 let previewCell = 11;
-/** Bumped on every line clear so the mascot can celebrate. */
+/** Set by the fold button; cleared when the screen size really changes (fully folded or opened). */
+let foldOverride = false;
+let foldSize = null;
+/** Until then the mascot looks happy after a line clear. */
 let celebrateUntil = 0;
 let mascotKey = '';
 
@@ -207,6 +210,13 @@ function buildGame(mode) {
   refs = buildLayout($('game'), mode);
   refs.boardArea.appendChild(boardView.canvas);
   refs.pause.addEventListener('click', togglePause);
+  if (refs.fold) {
+    const folded = mode === 'tabletop' || mode === 'laptop';
+    refs.fold.classList.toggle('active', folded);
+    refs.fold.setAttribute('aria-pressed', String(folded));
+    refs.fold.setAttribute('aria-label', folded ? '펼친 화면으로 돌아가기' : '반쯤 접은 화면으로 바꾸기');
+    refs.fold.addEventListener('click', toggleFold);
+  }
   if (refs.pad) bindPad(refs.pad);
   hudKey = '';
   mascotKey = '';
@@ -281,7 +291,7 @@ function layout() {
     return;
   }
   const [W, H] = contentBox($('game'));
-  const mode = chooseMode(W, H, settings.layout);
+  const mode = chooseMode(W, H, settings.layout, foldOverride);
   if (mode !== layoutMode || !refs.boardArea || !refs.boardArea.isConnected) {
     releaseAll();
     buildGame(mode);
@@ -291,6 +301,35 @@ function layout() {
     updateHUD(true);
     updateMascot(true);
   }
+}
+
+/**
+ * Fold button. Safari cannot tell a web page that the device is half folded, so the player
+ * switches to the book / laptop layout with one tap (which one follows the screen shape).
+ */
+function toggleFold() {
+  if (settings.layout !== 'auto') {
+    // A layout picked in Settings wins; tapping the button goes back to automatic.
+    settings.layout = 'auto';
+    foldOverride = false;
+  } else {
+    foldOverride = !foldOverride;
+  }
+  foldSize = [window.innerWidth, window.innerHeight];
+  const before = layoutMode;
+  layout();
+  if (before !== layoutMode) freezeUntil = performance.now() + 600;
+}
+
+/** Keeps the fold setting through a rotation; drops it when the screen size really changes. */
+function checkFoldSize() {
+  if (!foldOverride || !foldSize) return;
+  const [w, h] = [window.innerWidth, window.innerHeight];
+  const close = (a, b) => Math.abs(a - b) <= Math.max(a, b) * 0.06;
+  const same = close(w, foldSize[0]) && close(h, foldSize[1]);
+  const rotated = close(w, foldSize[1]) && close(h, foldSize[0]);
+  if (same || rotated) foldSize = [w, h];
+  else { foldOverride = false; foldSize = null; }
 }
 
 // MARK: HUD
@@ -484,6 +523,9 @@ function openSettings() {
   }
   refreshSettingLabels();
   $('haptics-row').classList.toggle('hidden', !canVibrate);
+  $('posture-status').textContent = postureSupported()
+    ? '지원됨 (반쯤 접으면 저절로 바뀌어요)'
+    : '이 브라우저는 지원 안 함 (책 버튼을 써 주세요)';
   $('settings').classList.remove('hidden');
   $('close-settings').focus({ preventScroll: true });
 }
@@ -733,6 +775,7 @@ function boot() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (boardView.dpr !== dprOf()) clearSpriteCaches();
+      checkFoldSize();
       const before = layoutMode;
       layout();
       if (screen === 'game' && before && before !== layoutMode) {

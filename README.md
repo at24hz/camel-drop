@@ -23,7 +23,7 @@ App Store에는 올리지 않고, 맥에 iPhone을 연결해 직접 설치해서
 - 효과 확인용 데모 보드: 주소 끝에 `#demo`를 붙이고 마라톤을 시작한다.
 - 화면 배치(`web/js/layout.js`)는 앱의 4가지를 그대로 옮겼다. 세로(접힘·일반 iPhone), 넓게(펼침·가로·iPad), 책 모양·노트북 모양(반쯤 접힘, 버튼 패드)이다.
   - 세로·넓게는 화면 비율로 자동으로 고른다.
-  - 반쯤 접힘은 웹 표준 Device Posture API·Viewport Segments로 감지한다. 브라우저가 지원하지 않으면 설정 → 화면 배치에서 직접 고른다.
+  - 반쯤 접힘은 웹 표준 Device Posture API·Viewport Segments로 감지한다. iPhone Safari는 지원하지 않아서, 게임 화면 오른쪽 위 책 버튼으로 바꾼다. 완전히 펴거나 접으면 저절로 풀린다. 설정에 감지 지원 여부가 나온다.
 - 앱과 다른 점: iOS Safari는 진동 API가 없어 진동이 없다. 경첩 상태는 앱의 `UIHingeInteraction` 대신 웹 API에 의존한다.
 
 ## 테스트

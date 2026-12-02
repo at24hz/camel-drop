@@ -1,6 +1,6 @@
 // Offline support: precache the whole app, serve cache-first, refresh in the background.
 // Bump VERSION whenever files change so installed copies pick up the update.
-const VERSION = 'camel-drop-v2';
+const VERSION = 'camel-drop-v3';
 const FILES = [
   './',
   'index.html',

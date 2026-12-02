@@ -25,15 +25,22 @@ export function watchPosture(callback) {
 
 export const postureSupported = () => !!(navigator.devicePosture || (window.viewport && 'segments' in window.viewport));
 
-export function chooseMode(width, height, setting) {
+/**
+ * `folded` is the player's fold button: browsers that cannot report the hinge (Safari)
+ * still get the half-open layouts with one tap.
+ */
+export function chooseMode(width, height, setting, folded = false) {
   if (setting && setting !== 'auto') return setting;
-  if (posture() === 'partiallyOpen') return width > height ? 'tabletop' : 'laptop';
+  if (folded || posture() === 'partiallyOpen') return width > height ? 'tabletop' : 'laptop';
   return height / Math.max(width, 1) >= 1.3 ? 'compact' : 'wide';
 }
 
 // MARK: Templates
 
-const PAUSE = '<button class="pause-btn" data-ref="pause" type="button" aria-label="일시정지"></button>';
+/** Fold button: an open book. Hidden in the compact layout, where a half fold cannot happen. */
+const FOLD = `<button class="fold-btn" data-ref="fold" type="button" aria-label="반쯤 접은 화면으로 바꾸기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 6.5 4.5 3.5 5v13c3-.5 6.5 0 8.5 1.5M12 6.5C14 5 17.5 4.5 20.5 5v13c-3-.5-6.5 0-8.5 1.5M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+const PAUSE = `<span class="corner-btns">${FOLD}<button class="pause-btn" data-ref="pause" type="button" aria-label="일시정지"></button></span>`;
+const PAUSE_ONLY = '<button class="pause-btn" data-ref="pause" type="button" aria-label="일시정지"></button>';
 const SCORE = (big) => `<div class="score-pill${big ? ' big' : ''}"><span class="star">★</span><span data-ref="score">0</span></div>`;
 const HOLD = (vertical) => `<div class="panel hold-box${vertical ? ' vpanel' : ''}" data-ref="holdBox"><span class="tag">보관</span><canvas data-ref="hold"></canvas></div>`;
 const NEXT = (vertical) => `<div class="panel next-box${vertical ? ' vpanel' : ''}"><span class="tag">다음</span><canvas data-ref="next"></canvas></div>`;
@@ -73,7 +80,7 @@ const TEMPLATES = {
         ${HOLD(false)}
         ${NEXT(false)}
         <div class="score-box">${SCORE(false)}<div class="stats" data-ref="stats"></div></div>
-        ${PAUSE}
+        ${PAUSE_ONLY}
       </header>
       ${BOARD(true)}
     </div>`,
