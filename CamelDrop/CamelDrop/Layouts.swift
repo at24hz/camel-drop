@@ -70,18 +70,23 @@ struct CompactLayout: View {
     /// Shown only while the device is half open.
     var boardToggle: BoardToggle? = nil
 
-    private let headerHeight: CGFloat = 62
+    private let baseHeader: CGFloat = 62
+    /// Taller header that makes room for a bigger camel when it rides there.
+    private let camelHeader: CGFloat = 74
     private let spacing: CGFloat = 8
 
     var body: some View {
-        let cell = fittingCell(width: area.width, height: area.height - headerHeight - spacing)
+        let baseCell = fittingCell(width: area.width, height: area.height - baseHeader - spacing)
         let hud = controller.hud
-        // The camel stands beside the board when there is room (folded or rotated Duo);
-        // on narrower phones it rides in the header instead.
-        let margin = (area.width - boardFrame(cell: cell).width) / 2
+        // The camel stands beside the board when there is room (rotated Duo, wide phones);
+        // otherwise (folded Duo, narrower phones) it rides in a slightly taller header.
+        let margin = (area.width - boardFrame(cell: baseCell).width) / 2
         let besideBoard = margin - 4 >= 56
-        let camel = besideBoard ? min(margin - 4, 110) : 52
-        let holdWidth: CGFloat = besideBoard ? headerHeight : 54
+        let headerHeight = besideBoard ? baseHeader : camelHeader
+        let cell = besideBoard ? baseCell
+            : fittingCell(width: area.width, height: area.height - headerHeight - spacing)
+        let camel = besideBoard ? min(margin - 4, 110) : 70
+        let holdWidth: CGFloat = besideBoard ? baseHeader : 54
         let nextRoom = area.width - holdWidth - (besideBoard ? 0 : camel + 6) - 160
         VStack(spacing: spacing) {
             HStack(spacing: 6) {

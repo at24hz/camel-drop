@@ -314,6 +314,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 .lay-compact .board-area { position: relative; }
 .mascot.beside { position: absolute; bottom: 0; }
 .hud .mascot { flex: none; align-self: center; }
+#game.narrow-hud .hud { height: 74px; }
 #game.narrow-hud .hud .hold-box { width: 54px; }
 #game.narrow-hud .score-box { flex: 0 1 auto; min-width: 0; }
 #game.narrow-hud .stats { overflow: hidden; text-overflow: ellipsis; }

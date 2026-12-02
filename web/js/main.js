@@ -279,9 +279,11 @@ function sizeGame() {
       refs.scoreBox.before(m);
       m.classList.remove('beside');
       m.style.right = '';
-      m.dataset.size = 52;
+      m.dataset.size = 70;
     }
     $('game').classList.toggle('narrow-hud', !beside);
+    // The header grows to fit the bigger camel, so the board gets measured again.
+    if (!beside) boardView.layout(refs.boardArea.clientWidth, refs.boardArea.clientHeight);
     return;
   }
 
@@ -435,6 +437,8 @@ function pieceSize(type, cell) {
 
 /** Pieces in a row (compact, tabletop) or a column (wide, laptop), the nearest a little larger. */
 function drawPieces(c, pieces, vertical) {
+  // Right after the game screen appears the canvas may not have a width yet; draw on the next frame.
+  if (!c.clientWidth) { requestAnimationFrame(() => c.clientWidth && drawPieces(c, pieces, vertical)); return; }
   const ctx = sizeCanvas(c);
   const base = previewCell * dprOf();
   const sizes = pieces.map((_, i) => (i === 0 ? base : Math.floor(base * 0.8)));
