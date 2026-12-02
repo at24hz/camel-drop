@@ -2,12 +2,17 @@ import SwiftUI
 
 /// Chibi camel drawn with shapes, so it scales cleanly and matches the candy style.
 struct CamelMascot: View {
-    enum Mood: Equatable { case idle, happy, sleepy, dizzy }
+    enum Mood: Equatable { case idle, happy, sleepy, dizzy, worried }
 
     let mood: Mood
     let size: CGFloat
+    /// Where the eyes look: -1 left … +1 right.
+    var look: CGFloat = 0
+    /// Shakes on the spot (the stack is about to top out).
+    var trembling = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var blinking = false
 
     var body: some View {
         Canvas { context, canvas in
@@ -56,11 +61,31 @@ struct CamelMascot: View {
             // Eyes by mood.
             let eyeL = CGPoint(x: 15 * s, y: 22 * s), eyeR = CGPoint(x: 25 * s, y: 22 * s)
             let line = StrokeStyle(lineWidth: 2.2 * s, lineCap: .round)
+            let shift = look * 1.6 * s
             switch mood {
-            case .idle:
-                for e in [eyeL, eyeR] {
-                    fill(Path(ellipseIn: CGRect(x: e.x - 2.6 * s, y: e.y - 3 * s, width: 5.2 * s, height: 6 * s)), ink)
-                    fill(Path(ellipseIn: CGRect(x: e.x - 1.4 * s, y: e.y - 2 * s, width: 1.8 * s, height: 1.8 * s)), .white)
+            case .idle, .worried:
+                if blinking {
+                    for e in [eyeL, eyeR] {
+                        var lid = Path()
+                        lid.move(to: CGPoint(x: e.x - 2.8 * s, y: e.y))
+                        lid.addLine(to: CGPoint(x: e.x + 2.8 * s, y: e.y))
+                        context.stroke(lid, with: .color(ink), style: line)
+                    }
+                } else {
+                    for e in [eyeL, eyeR] {
+                        let c = CGPoint(x: e.x + shift, y: e.y)
+                        fill(Path(ellipseIn: CGRect(x: c.x - 2.6 * s, y: c.y - 3 * s, width: 5.2 * s, height: 6 * s)), ink)
+                        fill(Path(ellipseIn: CGRect(x: c.x - 1.4 * s, y: c.y - 2 * s, width: 1.8 * s, height: 1.8 * s)), .white)
+                    }
+                }
+                if mood == .worried {
+                    // Brows tilted up in the middle.
+                    for (e, dir) in [(eyeL, 1.0), (eyeR, -1.0)] {
+                        var brow = Path()
+                        brow.move(to: CGPoint(x: e.x - 3 * s * dir, y: e.y - 5.5 * s))
+                        brow.addLine(to: CGPoint(x: e.x + 2.5 * s * dir, y: e.y - 7.5 * s))
+                        context.stroke(brow, with: .color(ink), style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round))
+                    }
                 }
             case .happy:
                 for e in [eyeL, eyeR] {
@@ -97,6 +122,13 @@ struct CamelMascot: View {
                 fill(grin, ink.opacity(0.8))
             case .dizzy:
                 fill(Path(ellipseIn: rect(7, 32, 4, 4)), ink.opacity(0.7))
+            case .worried:
+                // Wobbly mouth.
+                var wobble = Path()
+                wobble.move(to: CGPoint(x: 6 * s, y: 33 * s))
+                wobble.addQuadCurve(to: CGPoint(x: 9 * s, y: 33 * s), control: CGPoint(x: 7.5 * s, y: 31.5 * s))
+                wobble.addQuadCurve(to: CGPoint(x: 12 * s, y: 33 * s), control: CGPoint(x: 10.5 * s, y: 34.5 * s))
+                context.stroke(wobble, with: .color(ink), style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round))
             default:
                 var smile = Path()
                 smile.addArc(center: CGPoint(x: 9 * s, y: 32 * s), radius: 3 * s,
@@ -106,16 +138,37 @@ struct CamelMascot: View {
         }
         .frame(width: size, height: size)
         .overlay(alignment: .topTrailing) { bubble }
-        .phaseAnimator([false, true], trigger: reduceMotion ? 0 : 1) { [breathes] view, breathe in
-            // Gentle idle breathing; skipped with Reduce Motion.
-            view.scaleEffect(x: 1, y: breathe && breathes ? 1.03 : 1, anchor: .bottom)
+        // Always alive: breathing with a little sway, looping forever (Reduce Motion turns it off).
+        .phaseAnimator([false, true]) { [breathes] view, breathe in
+            view
+                .scaleEffect(x: 1, y: breathe && breathes ? 1.05 : 1, anchor: .bottom)
+                .rotationEffect(.degrees(breathes ? (breathe ? 2 : -2) : 0), anchor: .bottom)
         } animation: { _ in
-            .easeInOut(duration: 1.2)
+            .easeInOut(duration: 1.1)
+        }
+        // Nervous shiver while the stack is high.
+        .phaseAnimator([-1.0, 1.0]) { [shivers, size] view, side in
+            view.offset(x: shivers ? side * size * 0.02 : 0)
+        } animation: { _ in
+            .linear(duration: 0.07)
+        }
+        .task(id: blinks) {
+            // Blink every few seconds.
+            guard blinks else { blinking = false; return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Double.random(in: 2.2...4.2)))
+                if Task.isCancelled { break }
+                blinking = true
+                try? await Task.sleep(for: .milliseconds(140))
+                blinking = false
+            }
         }
         .accessibilityHidden(true)
     }
 
     private var breathes: Bool { !reduceMotion && mood != .dizzy }
+    private var shivers: Bool { trembling && !reduceMotion }
+    private var blinks: Bool { !reduceMotion && (mood == .idle || mood == .worried) }
 
     @ViewBuilder private var bubble: some View {
         switch mood {
@@ -128,6 +181,11 @@ struct CamelMascot: View {
         case .happy:
             Text("♪").font(Theme.rounded(size * 0.22, .black)).foregroundStyle(Theme.pink)
                 .offset(x: -size * 0.1, y: -size * 0.02)
+        case .worried:
+            Image(systemName: "drop.fill")
+                .font(.system(size: size * 0.14))
+                .foregroundStyle(Color(UIColor(hex: 0x5CE1E6)))
+                .offset(x: -size * 0.58, y: size * 0.06)
         case .idle:
             EmptyView()
         }

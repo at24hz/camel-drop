@@ -30,6 +30,10 @@ final class GameController {
     private(set) var hud = HUDState()
     /// Bumped on every line clear so the mascot can celebrate.
     private(set) var cheers = 0
+    /// The latest thing the camel should react to. A new `id` means "play it again".
+    private(set) var reaction = MascotReaction(kind: .none, id: 0)
+    /// The stack has reached the top few rows: the camel gets nervous.
+    private(set) var inDanger = false
     /// Set once the run ends (game over or goal reached).
     private(set) var result: RunResult?
 
@@ -39,6 +43,8 @@ final class GameController {
     @ObservationIgnored private var autoRepeat = AutoRepeat()
     @ObservationIgnored private var heldDirection: AutoRepeat.Direction?
     @ObservationIgnored private var suspendedUntil: Date?
+    /// Direction of the latest sideways move (-1 / +1), so the camel looks the right way.
+    @ObservationIgnored private var lastMoveDirection = 0
     /// Called with the events of every tick, for effects.
     @ObservationIgnored var onEvents: (([GameEvent]) -> Void)?
 
@@ -71,6 +77,7 @@ final class GameController {
         }
         if let direction = heldDirection {
             let action: GameAction = direction == .left ? .moveLeft : .moveRight
+            lastMoveDirection = direction == .left ? -1 : 1
             for _ in 0..<autoRepeat.update(deltaTime: dt) where !game.apply(action) { break }
         }
         game.update(deltaTime: dt)
@@ -80,6 +87,8 @@ final class GameController {
     // MARK: Input
 
     func perform(_ action: GameAction) {
+        if action == .moveLeft { lastMoveDirection = -1 }
+        if action == .moveRight { lastMoveDirection = 1 }
         game.apply(action)
         publish()
     }
@@ -133,6 +142,12 @@ final class GameController {
         let events = game.drainEvents()
         if !events.isEmpty { onEvents?(events) }
         for case .cleared(let clear, _) in events where clear.lines > 0 { cheers += 1 }
+        if var kind = MascotReaction.Kind.strongest(in: events) {
+            if case .move = kind { kind = .move(lastMoveDirection) }
+            reaction = MascotReaction(kind: kind, id: reaction.id + 1)
+        }
+        let danger = stackReachesTop()
+        if danger != inDanger { inDanger = danger }
 
         let state = HUDState(score: game.score, level: game.level, lines: game.lines,
                              holdPiece: game.holdPiece, canHold: game.canHold,
@@ -140,6 +155,12 @@ final class GameController {
         if state != hud { hud = state }
 
         if result == nil, game.status == .gameOver || game.status == .finished { finishRun() }
+    }
+
+    /// True when a locked block sits in the top six visible rows.
+    private func stackReachesTop() -> Bool {
+        let rows = Board.hiddenRows..<(Board.hiddenRows + 6)
+        return rows.contains { y in game.board.cells[y].contains { $0 != nil } }
     }
 
     private func stats() -> [HUDStat] {
@@ -169,4 +190,49 @@ final class GameController {
         }
         result = RunResult(mode: mode, value: value, isNewBest: isNewBest, best: Records.best(for: mode))
     }
+}
+
+/// Something that just happened on the board, for the mascot to act out.
+struct MascotReaction: Equatable {
+    enum Kind: Equatable {
+        case none
+        /// -1 left, +1 right.
+        case move(Int)
+        case rotate
+        case hardDrop
+        case hold
+        /// Ordinary clear of 1–3 lines.
+        case clear(Int)
+        /// Four lines, a T-spin clear or a perfect clear.
+        case bigClear
+        case levelUp
+
+        /// The most exciting thing among one update's events.
+        static func strongest(in events: [GameEvent]) -> Kind? {
+            var best: (rank: Int, kind: Kind)?
+            func offer(_ rank: Int, _ kind: Kind) {
+                if best == nil || rank > best!.rank { best = (rank, kind) }
+            }
+            for event in events {
+                switch event {
+                case .moved: offer(0, .move(0))
+                case .rotated: offer(1, .rotate)
+                case .held: offer(2, .hold)
+                case .hardDropped: offer(3, .hardDrop)
+                case .cleared(let clear, _) where clear.lines > 0:
+                    if clear.lines >= 4 || clear.spin != .none || clear.perfectClear {
+                        offer(6, .bigClear)
+                    } else {
+                        offer(4, .clear(clear.lines))
+                    }
+                case .levelUp: offer(5, .levelUp)
+                default: break
+                }
+            }
+            return best?.kind
+        }
+    }
+
+    let kind: Kind
+    let id: Int
 }

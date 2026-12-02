@@ -71,7 +71,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 
 .camel { display: block; }
 .breathe { animation: breathe 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-@keyframes breathe { from { transform: scaleY(1); } to { transform: scaleY(1.03); } }
+@keyframes breathe { from { transform: scaleY(1) rotate(-2deg); } to { transform: scaleY(1.05) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .breathe { animation: none; } }
 
 .title-text { text-align: center; }
@@ -269,15 +269,64 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 .pad-btn.green { --c1: #6BCB77; --c2: #3FAE5A; --c3: #29713A; }
 .pad-btn.yellow { --c1: #FFD93D; --c2: #FF9F45; --c3: #A6672D; }
 
-/* Mascot hop on a line clear. */
-.mascot.hop { animation: hop 0.53s ease-out; }
-@keyframes hop {
-  0% { transform: none; }
-  34% { transform: translateY(-30%) rotate(-6deg); }
-  70% { transform: translateY(4%) rotate(1deg); }
+/* Mascot: idle breathing with a sway, a nervous shiver when the stack is high, and a short
+   reaction to each board event (set as data-react by main.js, same moves as the iOS app). */
+.mascot { transform-origin: 50% 100%; }
+.mascot.breathe:not([data-react]):not(.shiver) { animation: breathe 1.1s ease-in-out infinite alternate; }
+.mascot.shiver:not([data-react]) { animation: shiver 0.14s linear infinite; }
+@keyframes shiver { 0%, 100% { transform: translateX(-2%); } 50% { transform: translateX(2%); } }
+.mascot[data-react="move-left"] { animation: r-move-left 0.45s ease-out; }
+.mascot[data-react="move-right"] { animation: r-move-right 0.45s ease-out; }
+.mascot[data-react="rotate"] { animation: r-rotate 0.42s ease-out; }
+.mascot[data-react="drop"] { animation: r-drop 0.5s ease-out; }
+.mascot[data-react="hold"] { animation: r-hold 0.4s ease-out; }
+.mascot[data-react="clear1"] { animation: r-clear1 0.55s ease-out; }
+.mascot[data-react="clear2"] { animation: r-clear2 0.6s ease-out; }
+.mascot[data-react="clear3"] { animation: r-clear3 0.65s ease-out; }
+.mascot[data-react="big"] { animation: r-big 0.95s ease-out; }
+.mascot[data-react="level"] { animation: r-level 0.75s ease-out; }
+@keyframes r-move-left { 30% { transform: translateX(-5%) rotate(5deg); } 100% { transform: none; } }
+@keyframes r-move-right { 30% { transform: translateX(5%) rotate(-5deg); } 100% { transform: none; } }
+@keyframes r-rotate { 25% { transform: rotate(12deg); } 55% { transform: rotate(-8deg); } 80% { transform: rotate(3deg); } 100% { transform: none; } }
+@keyframes r-drop {
+  16% { transform: scale(1.18, 0.78); }
+  45% { transform: translateY(-14%) scale(0.94, 1.1); }
+  75% { transform: translateY(2%) scale(1.04, 0.96); }
   100% { transform: none; }
 }
-.mascot.breathe:not(.hop) { animation: breathe 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes r-hold { 35% { transform: translateY(-10%); } 70% { transform: translateY(1%); } 100% { transform: none; } }
+@keyframes r-clear1 { 12% { transform: scale(1.1, 0.88); } 45% { transform: translateY(-22%) rotate(-6deg) scale(0.95, 1.08); } 80% { transform: translateY(2%); } 100% { transform: none; } }
+@keyframes r-clear2 { 12% { transform: scale(1.1, 0.88); } 45% { transform: translateY(-28%) rotate(-6deg) scale(0.95, 1.08); } 80% { transform: translateY(2%); } 100% { transform: none; } }
+@keyframes r-clear3 { 12% { transform: scale(1.1, 0.88); } 45% { transform: translateY(-34%) rotate(-6deg) scale(0.95, 1.08); } 80% { transform: translateY(2%); } 100% { transform: none; } }
+@keyframes r-big {
+  8% { transform: scale(1.15, 0.82); }
+  55% { transform: translateY(-45%) rotate(360deg); }
+  75% { transform: translateY(0) rotate(360deg) scale(1.15, 0.85); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes r-level {
+  22% { transform: translateY(-22%); } 42% { transform: scale(1.08, 0.92); }
+  64% { transform: translateY(-22%); } 84% { transform: scale(1.08, 0.92); } 100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mascot { animation: none !important; } }
+
+/* Compact: the camel stands right of the board (facing it) when there is room, else rides in the header. */
+.lay-compact .board-area { position: relative; }
+.mascot.beside { position: absolute; bottom: 0; }
+.hud .mascot { flex: none; align-self: center; }
+#game.narrow-hud .hud .hold-box { width: 54px; }
+#game.narrow-hud .score-box { flex: 0 1 auto; min-width: 0; }
+#game.narrow-hud .stats { overflow: hidden; text-overflow: ellipsis; }
+
+/* Laptop posture with a big board: board over the fold, slim one-row pad along the bottom. */
+.lay-laptopbig { display: flex; flex-direction: column; gap: 8px; }
+.lay-laptopbig .upper { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
+.lay-laptopbig .board-area { flex: none; }
+.lay-laptopbig .side { gap: 8px; }
+.lay-laptopbig .side .mascot { align-self: center; }
+.lay-laptopbig .corner-btns { flex-direction: column; align-items: flex-end; }
+.pad.slim { flex: none; flex-direction: row; width: 100%; height: var(--slim-h, 64px); gap: 6px; --b: var(--slim-h, 64px); }
+.pad.slim .pad-btn { flex: 1; width: auto; height: 100%; border-radius: 20px; }
 
 .panel {
   position: relative;

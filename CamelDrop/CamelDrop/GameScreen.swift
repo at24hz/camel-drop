@@ -32,7 +32,8 @@ struct GameScreen: View {
                 let mode = ScreenMode(size: geo.size, posture: posture, bigBoard: bigBoard)
                 // The laptop layout is limited by the height of the upright half, so it gets
                 // the thinnest top and bottom padding.
-                let area = CGSize(width: geo.size.width - 24, height: geo.size.height - (mode == .laptop ? 4 : 16))
+                let tight = mode == .laptop || mode == .laptopBig
+                let area = CGSize(width: geo.size.width - 24, height: geo.size.height - (tight ? 4 : 16))
                 let toggle = posture == .partiallyOpen ? BoardToggle(isBig: bigBoard, action: toggleBigBoard) : nil
                 Group {
                     switch mode {
@@ -48,6 +49,9 @@ struct GameScreen: View {
                     case .laptop:
                         LaptopLayout(controller: controller, scene: scene, area: area,
                                      gesture: dragGesture(cell:width:), boardToggle: toggle)
+                    case .laptopBig:
+                        LaptopBigLayout(controller: controller, scene: scene, area: area,
+                                        gesture: dragGesture(cell:width:), boardToggle: toggle)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -180,27 +184,36 @@ struct StatChip: View {
     }
 }
 
-/// The camel hops and grins on every line clear, naps while paused and gets dizzy on game over.
+/// The camel acts out what happens on the board: it looks toward moves, wiggles on
+/// rotations, squashes on hard drops, hops and grins on clears, spins on big clears,
+/// gets nervous when the stack is high, naps while paused and gets dizzy on game over.
 struct Mascot: View {
-    let cheers: Int
-    let status: GameStatus
+    let controller: GameController
     let size: CGFloat
 
+    @State private var pose = Pose()
+    @State private var look: CGFloat = 0
     @State private var celebrating = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Offsets are fractions of the camel's size.
+    struct Pose: Equatable {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var angle: Double = 0
+        var scaleX: CGFloat = 1
+        var scaleY: CGFloat = 1
+    }
+
     var body: some View {
-        let lift = reduceMotion ? 0 : size * 0.3
-        let tilt = reduceMotion ? 0.0 : -6.0
-        CamelMascot(mood: mood, size: size)
-            .keyframeAnimator(initialValue: 0.0, trigger: cheers) { view, hop in
-                view.offset(y: -hop * lift).rotationEffect(.degrees(hop * tilt))
-            } keyframes: { _ in
-                SpringKeyframe(1, duration: 0.18)
-                SpringKeyframe(0, duration: 0.35, spring: .bouncy)
-            }
-            .task(id: cheers) {
-                guard cheers > 0 else { return }
+        let reaction = controller.reaction
+        CamelMascot(mood: mood, size: size, look: look, trembling: controller.inDanger && controller.hud.status == .playing)
+            .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom)
+            .rotationEffect(.degrees(pose.angle), anchor: .center)
+            .offset(x: pose.x * size, y: pose.y * size)
+            .task(id: reaction.id) { await play(reaction.kind) }
+            .task(id: controller.cheers) {
+                guard controller.cheers > 0 else { return }
                 celebrating = true
                 try? await Task.sleep(for: .seconds(1.2))
                 celebrating = false
@@ -208,11 +221,77 @@ struct Mascot: View {
     }
 
     private var mood: CamelMascot.Mood {
-        switch status {
+        switch controller.hud.status {
         case .paused: .sleepy
         case .gameOver: .dizzy
         case .finished: .happy
-        case .playing: celebrating ? .happy : .idle
+        case .playing: celebrating ? .happy : controller.inDanger ? .worried : .idle
+        }
+    }
+
+    // MARK: Reactions
+
+    /// Animates to `target`, then waits. Returns false if a newer reaction took over.
+    private func go(_ target: Pose, _ animation: Animation, wait ms: Int) async -> Bool {
+        withAnimation(animation) { pose = target }
+        guard ms > 0 else { return !Task.isCancelled }
+        try? await Task.sleep(for: .milliseconds(ms))
+        return !Task.isCancelled
+    }
+
+    private func settle() {
+        withAnimation(.spring(duration: 0.35, bounce: 0.45)) { pose = Pose(); look = 0 }
+    }
+
+    private func play(_ kind: MascotReaction.Kind) async {
+        guard !reduceMotion else { return }
+        switch kind {
+        case .none:
+            return
+
+        case .move(let direction):
+            let d = CGFloat(direction)
+            withAnimation(.easeOut(duration: 0.1)) { look = d }
+            guard await go(Pose(x: 0.05 * d, angle: -5 * Double(direction)), .spring(duration: 0.12), wait: 130) else { return }
+            withAnimation(.spring(duration: 0.3, bounce: 0.4)) { pose = Pose() }
+            try? await Task.sleep(for: .milliseconds(700))
+            if !Task.isCancelled { withAnimation(.easeInOut(duration: 0.3)) { look = 0 } }
+
+        case .rotate:
+            guard await go(Pose(angle: 12), .spring(duration: 0.1), wait: 100),
+                  await go(Pose(angle: -8), .spring(duration: 0.12), wait: 120) else { return }
+            settle()
+
+        case .hardDrop:
+            guard await go(Pose(scaleX: 1.18, scaleY: 0.78), .easeOut(duration: 0.07), wait: 80),
+                  await go(Pose(y: -0.14, scaleX: 0.94, scaleY: 1.1), .easeOut(duration: 0.15), wait: 150) else { return }
+            settle()
+
+        case .hold:
+            guard await go(Pose(y: -0.1), .easeOut(duration: 0.12), wait: 120) else { return }
+            settle()
+
+        case .clear(let lines):
+            let height = 0.16 + 0.06 * CGFloat(lines)
+            guard await go(Pose(scaleX: 1.1, scaleY: 0.88), .easeOut(duration: 0.07), wait: 70),
+                  await go(Pose(y: -height, angle: -6, scaleX: 0.95, scaleY: 1.08), .easeOut(duration: 0.2), wait: 200) else { return }
+            settle()
+
+        case .bigClear:
+            guard await go(Pose(scaleX: 1.15, scaleY: 0.82), .easeOut(duration: 0.08), wait: 80),
+                  await go(Pose(y: -0.45, angle: 360), .easeOut(duration: 0.45), wait: 450) else { return }
+            // Land: drop the full turn without animating it back.
+            var instant = Transaction(); instant.disablesAnimations = true
+            withTransaction(instant) { pose.angle = 0 }
+            guard await go(Pose(scaleX: 1.15, scaleY: 0.85), .easeIn(duration: 0.15), wait: 150) else { return }
+            settle()
+
+        case .levelUp:
+            for _ in 0..<2 {
+                guard await go(Pose(y: -0.22), .easeOut(duration: 0.16), wait: 160),
+                      await go(Pose(scaleX: 1.08, scaleY: 0.92), .easeIn(duration: 0.14), wait: 140) else { return }
+            }
+            settle()
         }
     }
 }

@@ -3,8 +3,9 @@
 //   wide     – roomy (unfolded flat, landscape, iPad): board in the middle, panels on both sides.
 //   tabletop – half open like a book: board on one page, button pad on the other.
 //   laptop   – half open like a laptop: board on the upright half, button pad on the flat half.
+//   laptopbig – laptop posture after "크게": big board over the fold, slim one-row pad at the bottom.
 
-export const LAYOUTS = ['auto', 'compact', 'wide', 'tabletop', 'laptop'];
+export const LAYOUTS = ['auto', 'compact', 'wide', 'tabletop', 'laptop', 'laptopbig'];
 
 /**
  * Fold state from the web's Device Posture API, with Viewport Segments as a fallback.
@@ -34,6 +35,8 @@ export function chooseMode(width, height, setting, foldChoice = null) {
   // 'big': the player asked for a big board even though the device is half open.
   const folded = foldChoice === 'fold' || (foldChoice !== 'big' && posture() === 'partiallyOpen');
   if (folded) return width > height ? 'tabletop' : 'laptop';
+  // A big board while half open like a laptop keeps a slim row of buttons.
+  if (foldChoice === 'big' && height > width) return 'laptopbig';
   return height / Math.max(width, 1) >= 1.3 ? 'compact' : 'wide';
 }
 
@@ -77,16 +80,47 @@ const PAD = `
     <button type="button" class="pad-btn yellow long" data-pad="hardDrop" aria-label="바로 내리기">${ICONS.drop}<span>바로 내리기</span></button>
   </div>`;
 
+/** One row of buttons along the bottom edge: moves for the left thumb, the rest for the right. */
+const SLIM_PAD = `
+  <div class="pad slim" data-ref="pad">
+    <button type="button" class="pad-btn blue" data-pad="left" aria-label="왼쪽 이동">${ICONS.left}</button>
+    <button type="button" class="pad-btn green" data-pad="soft" aria-label="천천히 내리기">${ICONS.down}</button>
+    <button type="button" class="pad-btn blue" data-pad="right" aria-label="오른쪽 이동">${ICONS.right}</button>
+    <button type="button" class="pad-btn pink" data-pad="hold" aria-label="보관"><span>보관</span></button>
+    <button type="button" class="pad-btn purple" data-pad="rotateCCW" aria-label="왼쪽으로 회전">${ICONS.ccw}</button>
+    <button type="button" class="pad-btn purple" data-pad="rotateCW" aria-label="오른쪽으로 회전">${ICONS.cw}</button>
+    <button type="button" class="pad-btn yellow" data-pad="hardDrop" aria-label="바로 내리기">${ICONS.drop}</button>
+  </div>`;
+
 const TEMPLATES = {
   compact: `
     <div class="lay-compact">
       <header class="hud">
         ${HOLD(false)}
         ${NEXT(false)}
-        <div class="score-box">${SCORE(false)}<div class="stats" data-ref="stats"></div></div>
+        <div class="score-box" data-ref="scoreBox">${SCORE(false)}<div class="stats" data-ref="stats"></div></div>
         ${PAUSE}
       </header>
       ${BOARD(true)}
+      ${MASCOT}
+    </div>`,
+  laptopbig: `
+    <div class="lay-laptopbig">
+      <div class="upper">
+        <aside class="side left" data-ref="sideL">
+          ${SCORE(false)}
+          ${HOLD(true)}
+          <div class="chips column" data-ref="stats"></div>
+          <div class="spacer"></div>
+          ${MASCOT}
+        </aside>
+        ${BOARD(true)}
+        <aside class="side right" data-ref="sideR">
+          ${PAUSE}
+          ${NEXT(true)}
+        </aside>
+      </div>
+      ${SLIM_PAD}
     </div>`,
   wide: `
     <div class="lay-wide">

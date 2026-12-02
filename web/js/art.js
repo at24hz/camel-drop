@@ -202,8 +202,11 @@ export function drawDesert(c) {
 
 // MARK: Mascot
 
-/** Chibi camel drawn with shapes. mood: idle | happy | sleepy | dizzy. Size in CSS px. */
-export function drawCamel(c, size, mood) {
+/**
+ * Chibi camel drawn with shapes. mood: idle | happy | sleepy | dizzy | worried. Size in CSS px.
+ * `look` turns the eyes (-1 left … +1 right); `blink` closes them for a moment.
+ */
+export function drawCamel(c, size, mood, { look = 0, blink = false } = {}) {
   const dpr = window.devicePixelRatio || 1;
   c.width = c.height = Math.round(size * dpr);
   c.style.width = c.style.height = `${size}px`;
@@ -254,8 +257,14 @@ export function drawCamel(c, size, mood) {
   ctx.lineWidth = 2.2 * s;
   ctx.lineCap = 'round';
   const rad = (d) => (d * Math.PI) / 180;
-  for (const [ex, ey] of eyes) {
-    if (mood === 'idle') {
+  for (const [ex0, ey] of eyes) {
+    const ex = ex0 + look * 1.6 * s;
+    if ((mood === 'idle' || mood === 'worried') && blink) {
+      ctx.beginPath();
+      ctx.moveTo(ex0 - 2.8 * s, ey);
+      ctx.lineTo(ex0 + 2.8 * s, ey);
+      ctx.stroke();
+    } else if (mood === 'idle' || mood === 'worried') {
       fillOval([ex - 2.6 * s, ey - 3 * s, 5.2 * s, 6 * s], ink());
       fillOval([ex - 1.4 * s, ey - 2 * s, 1.8 * s, 1.8 * s], '#fff');
     } else if (mood === 'happy') {
@@ -277,7 +286,30 @@ export function drawCamel(c, size, mood) {
     }
   }
 
-  if (mood === 'happy') {
+  if (mood === 'worried') {
+    // Brows tilted up in the middle.
+    ctx.lineWidth = 1.6 * s;
+    for (const [[ex, ey], dir] of [[eyes[0], 1], [eyes[1], -1]]) {
+      ctx.beginPath();
+      ctx.moveTo(ex - 3 * s * dir, ey - 5.5 * s);
+      ctx.lineTo(ex + 2.5 * s * dir, ey - 7.5 * s);
+      ctx.stroke();
+    }
+    // Wobbly mouth.
+    ctx.beginPath();
+    ctx.moveTo(6 * s, 33 * s);
+    ctx.quadraticCurveTo(7.5 * s, 31.5 * s, 9 * s, 33 * s);
+    ctx.quadraticCurveTo(10.5 * s, 34.5 * s, 12 * s, 33 * s);
+    ctx.stroke();
+    // Sweat drop beside the head.
+    ctx.beginPath();
+    const dx = 36 * s, dy = 16 * s, r = 2.6 * s;
+    ctx.moveTo(dx, dy - r * 2.2);
+    ctx.quadraticCurveTo(dx + r * 1.3, dy - r * 0.2, dx, dy + r);
+    ctx.quadraticCurveTo(dx - r * 1.3, dy - r * 0.2, dx, dy - r * 2.2);
+    ctx.fillStyle = '#5CE1E6';
+    ctx.fill();
+  } else if (mood === 'happy') {
     ctx.beginPath();
     ctx.arc(9 * s, 32 * s, 3.5 * s, 0, Math.PI, false);
     ctx.closePath();

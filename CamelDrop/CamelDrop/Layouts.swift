@@ -14,12 +14,18 @@ enum ScreenMode: Equatable {
     case tabletop
     /// Half-open like a laptop (fold runs side to side): board on the upright half, pad on the flat half.
     case laptop
+    /// Laptop posture after "크게": a big board over the fold and a slim one-row pad at the bottom.
+    case laptopBig
 
     /// `bigBoard`: the player asked to ignore the fold and use the whole screen for a bigger board.
     init(size: CGSize, posture: HingePosture, bigBoard: Bool = false) {
-        if posture == .partiallyOpen, !bigBoard {
+        if posture == .partiallyOpen {
             // The fold runs across the shorter middle of the window.
-            self = size.width > size.height ? .tabletop : .laptop
+            if size.width > size.height {
+                self = bigBoard ? .wide : .tabletop
+            } else {
+                self = bigBoard ? .laptopBig : .laptop
+            }
         } else if size.height / max(size.width, 1) >= 1.3 {
             self = .compact
         } else {
@@ -70,20 +76,31 @@ struct CompactLayout: View {
     var body: some View {
         let cell = fittingCell(width: area.width, height: area.height - headerHeight - spacing)
         let hud = controller.hud
+        // The camel stands beside the board when there is room (folded or rotated Duo);
+        // on narrower phones it rides in the header instead.
+        let margin = (area.width - boardFrame(cell: cell).width) / 2
+        let besideBoard = margin - 4 >= 56
+        let camel = besideBoard ? min(margin - 4, 110) : 52
+        let holdWidth: CGFloat = besideBoard ? headerHeight : 54
+        let nextRoom = area.width - holdWidth - (besideBoard ? 0 : camel + 6) - 160
         VStack(spacing: spacing) {
             HStack(spacing: 6) {
                 HoldBox(piece: hud.holdPiece, dimmed: !hud.canHold, cell: 11)
-                    .frame(width: headerHeight)
-                NextStrip(pieces: Array(hud.next.prefix(3)), cell: 11)
+                    .frame(width: holdWidth)
+                NextStrip(pieces: Array(hud.next.prefix(nextRoom >= 150 ? 3 : 2)), cell: 11)
+                if !besideBoard {
+                    Mascot(controller: controller, size: camel)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     ScorePill(score: hud.score, compact: true)
                     Text(hud.statsLine)
                         .font(Theme.rounded(11, .bold))
                         .foregroundStyle(Theme.label)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.6)
                 }
-                .fixedSize(horizontal: true, vertical: false)
+                .fixedSize(horizontal: besideBoard, vertical: false)
+                .layoutPriority(1)
                 HStack(spacing: 8) {
                     if let boardToggle { BoardSizeButton(toggle: boardToggle) }
                     PauseButton(paused: hud.status == .paused, action: controller.togglePause)
@@ -91,7 +108,16 @@ struct CompactLayout: View {
             }
             .frame(width: area.width, height: headerHeight)
 
-            Board(scene: scene, cell: cell)
+            ZStack(alignment: .bottomTrailing) {
+                Board(scene: scene, cell: cell)
+                    .frame(maxWidth: .infinity)
+                if besideBoard {
+                    // Right of the board, facing it.
+                    Mascot(controller: controller, size: camel)
+                        .padding(.trailing, max(0, (margin - camel) / 2))
+                }
+            }
+            .frame(width: area.width)
         }
         .contentShape(Rectangle())
         .gesture(gesture(cell, area.width))
@@ -129,7 +155,7 @@ struct WideLayout: View {
                     ForEach(hud.stats, id: \.title) { StatChip(title: $0.title, value: $0.value) }
                 }
                 Spacer(minLength: 0)
-                Mascot(cheers: controller.cheers, status: hud.status, size: cell * 2.2)
+                Mascot(controller: controller, size: min(cell * 3.2, side * 0.9))
                     .frame(maxWidth: .infinity)
             }
             .frame(width: side, height: board.height)
@@ -184,7 +210,7 @@ struct TabletopLayout: View {
                         ScorePill(score: hud.score, compact: false)
                     }
                     Spacer(minLength: 8)
-                    Mascot(cheers: controller.cheers, status: hud.status, size: 44)
+                    Mascot(controller: controller, size: 64)
                     HStack(spacing: 8) {
                     if let boardToggle { BoardSizeButton(toggle: boardToggle) }
                     PauseButton(paused: hud.status == .paused, action: controller.togglePause)
@@ -240,7 +266,7 @@ struct LaptopLayout: View {
                         .frame(height: 80)
                     ForEach(hud.stats, id: \.title) { StatChip(title: $0.title, value: $0.value) }
                     Spacer(minLength: 0)
-                    Mascot(cheers: controller.cheers, status: hud.status, size: min(side * 0.7, 72))
+                    Mascot(controller: controller, size: min(side * 0.9, 110))
                 }
                 .frame(width: side, height: board.height)
 
@@ -275,6 +301,97 @@ struct LaptopLayout: View {
             .frame(height: page)
         }
         .frame(width: area.width, height: area.height)
+    }
+}
+
+// MARK: - Laptop, big board
+
+/// Laptop posture with "크게": the board takes nearly the full height (its lower rows sit on
+/// the flat half, past the fold), panels go beside it, and a slim row of buttons stays
+/// along the bottom edge for the thumbs.
+struct LaptopBigLayout: View {
+    let controller: GameController
+    let scene: BoardScene
+    let area: CGSize
+    let gesture: BoardGesture
+    /// Shown only while the device is half open.
+    var boardToggle: BoardToggle? = nil
+
+    private let padHeight: CGFloat = 64
+    private let spacing: CGFloat = 8
+
+    var body: some View {
+        let minSide: CGFloat = 92
+        let cell = fittingCell(width: area.width - (minSide + spacing) * 2,
+                               height: area.height - padHeight - spacing)
+        let board = boardFrame(cell: cell)
+        let side = (area.width - board.width) / 2 - spacing
+        let preview = floor(min(cell * 0.4, 14))
+        let hud = controller.hud
+
+        VStack(spacing: spacing) {
+            HStack(alignment: .top, spacing: spacing) {
+                VStack(spacing: 8) {
+                    ScorePill(score: hud.score, compact: true)
+                    HoldBox(piece: hud.holdPiece, dimmed: !hud.canHold, cell: preview)
+                        .frame(height: 72)
+                    ForEach(hud.stats, id: \.title) { StatChip(title: $0.title, value: $0.value) }
+                    Spacer(minLength: 0)
+                    Mascot(controller: controller, size: min(side * 0.95, 96))
+                }
+                .frame(width: side, height: board.height)
+
+                Board(scene: scene, cell: cell)
+                    .contentShape(Rectangle())
+                    .gesture(gesture(cell, board.width))
+
+                VStack(alignment: .trailing, spacing: 8) {
+                    // The column is narrow, so the two buttons stack instead of sitting side by side.
+                    PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                    if let boardToggle { BoardSizeButton(toggle: boardToggle) }
+                    PiecePanel(title: "다음", pieces: Array(hud.next.prefix(4)), cell: preview, dimmed: false)
+                    Spacer(minLength: 0)
+                }
+                .frame(width: side, height: board.height)
+            }
+
+            SlimPad(controller: controller, width: area.width, height: padHeight)
+        }
+        .frame(width: area.width, height: area.height)
+    }
+}
+
+/// One row of buttons: moves for the left thumb, rotation, hold and drop for the right.
+private struct SlimPad: View {
+    let controller: GameController
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        let gap: CGFloat = 6
+        let button = (width - gap * 6) / 7
+        HStack(spacing: gap) {
+            PadButton(symbol: "chevron.left", size: height, width: button, height: height,
+                      colors: [0x5CE1E6, 0x4D96FF], label: "왼쪽 이동",
+                      onPress: { controller.pressDirection(.left) },
+                      onRelease: { controller.releaseDirection(.left) })
+            PadButton(symbol: "chevron.down", size: height, width: button, height: height,
+                      colors: [0x6BCB77, 0x3FAE5A], label: "천천히 내리기",
+                      onPress: { controller.setSoftDrop(true) },
+                      onRelease: { controller.setSoftDrop(false) })
+            PadButton(symbol: "chevron.right", size: height, width: button, height: height,
+                      colors: [0x5CE1E6, 0x4D96FF], label: "오른쪽 이동",
+                      onPress: { controller.pressDirection(.right) },
+                      onRelease: { controller.releaseDirection(.right) })
+            PadButton(text: "보관", size: height, width: button, height: height,
+                      colors: [0xFF8FC7, 0xFF6B8B], label: "보관") { controller.perform(.hold) }
+            PadButton(symbol: "arrow.counterclockwise", size: height, width: button, height: height,
+                      colors: [0xC77DFF, 0x9D5CFF], label: "왼쪽으로 회전") { controller.perform(.rotateCounterClockwise) }
+            PadButton(symbol: "arrow.clockwise", size: height, width: button, height: height,
+                      colors: [0xC77DFF, 0x9D5CFF], label: "오른쪽으로 회전") { controller.perform(.rotateClockwise) }
+            PadButton(symbol: "arrow.down.to.line", size: height, width: button, height: height,
+                      colors: [0xFFD93D, 0xFF9F45], label: "바로 내리기") { controller.perform(.hardDrop) }
+        }
     }
 }
 
@@ -315,6 +432,7 @@ private struct PadButton: View {
     var text: String?
     let size: CGFloat
     var width: CGFloat?
+    var height: CGFloat?
     let colors: [UInt32]
     let label: String
     var onPress: () -> Void
@@ -322,12 +440,13 @@ private struct PadButton: View {
 
     @State private var pressed = false
 
-    init(symbol: String? = nil, text: String? = nil, size: CGFloat, width: CGFloat? = nil,
+    init(symbol: String? = nil, text: String? = nil, size: CGFloat, width: CGFloat? = nil, height: CGFloat? = nil,
          colors: [UInt32], label: String, onPress: @escaping () -> Void, onRelease: (() -> Void)? = nil) {
         self.symbol = symbol
         self.text = text
         self.size = size
         self.width = width
+        self.height = height
         self.colors = colors
         self.label = label
         self.onPress = onPress
@@ -340,7 +459,7 @@ private struct PadButton: View {
             if let text { Text(text).font(Theme.rounded(size * 0.22, .black)) }
         }
         .foregroundStyle(.white)
-        .frame(width: width ?? size, height: size * (width == nil ? 1 : 0.7))
+        .frame(width: width ?? size, height: height ?? size * (width == nil ? 1 : 0.7))
         .background(
             LinearGradient(colors: colors.map { Color(UIColor(hex: $0)) }, startPoint: .top, endPoint: .bottom),
             in: Capsule()

@@ -1,6 +1,6 @@
 // App shell: screens, layouts, HUD, input and the frame loop. Ported from GameController.swift,
 // GameScreen.swift, Layouts.swift, TitleScreen.swift and SettingsView.swift.
-import { Game, Board, MODES, AutoRepeat, shapeCells } from './core.js';
+import { Game, Board, MODES, AutoRepeat, shapeCells, HIDDEN_ROWS } from './core.js';
 import { BoardView, fitCell, boardFrame } from './board.js';
 import { drawDesert, drawCamel, drawMiniPiece, clearSpriteCaches, shaded } from './art.js';
 import { settings, MODE_INFO, Records, clock } from './settings.js';
@@ -42,6 +42,11 @@ let foldSize = null;
 /** Until then the mascot looks happy after a line clear. */
 let celebrateUntil = 0;
 let mascotKey = '';
+/** Direction of the latest sideways move (-1 / +1); the camel looks that way until `lookUntil`. */
+let lastMoveDir = 0;
+let lookDir = 0;
+let lookUntil = 0;
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // MARK: Title
 
@@ -117,6 +122,8 @@ function startGame(key) {
 
 function perform(action) {
   if (!game) return;
+  if (action === 'moveLeft') lastMoveDir = -1;
+  if (action === 'moveRight') lastMoveDir = 1;
   game.apply(action);
   publish();
 }
@@ -163,6 +170,7 @@ function tick(dt) {
   if (game.status !== 'playing') return;
   if (heldDirection) {
     const action = heldDirection === 'left' ? 'moveLeft' : 'moveRight';
+    lastMoveDir = heldDirection === 'left' ? -1 : 1;
     const n = autoRepeat.update(dt);
     for (let i = 0; i < n; i++) if (!game.apply(action)) break;
   }
@@ -176,6 +184,8 @@ function publish() {
   if (events.length) {
     boardView.handle(events, game, sound, haptics);
     if (events.some((e) => e.kind === 'cleared' && e.clear.lines > 0)) cheer();
+    const reaction = strongestReaction(events);
+    if (reaction) react(reaction);
   }
   boardView.boardBefore = game.board.clone();
   updateHUD();
@@ -214,11 +224,8 @@ function buildGame(mode) {
   refs.boardArea.appendChild(boardView.canvas);
   refs.pause.addEventListener('click', togglePause);
   // The laptop board is limited by the height of the upright half: trim the top and bottom padding.
-  $('game').classList.toggle('tight', mode === 'laptop');
-  // A tall layout can still be half folded when it is a rotated, unfolded screen (laptop posture).
-  // Only narrow screens (folded Duo, regular iPhones) cannot fold, so they get no fold button.
-  if (refs.fold && mode === 'compact' && contentBox($('game'))[0] < 560
-      && foldChoice !== 'big' && posture() !== 'partiallyOpen') {
+  $('game').classList.toggle('tight', mode === 'laptop' || mode === 'laptopbig');
+  if (refs.fold && !foldButtonWanted(mode, contentBox($('game'))[0])) {
     refs.fold.remove();
     refs.fold = null;
   }
@@ -234,8 +241,21 @@ function buildGame(mode) {
     refs.fold.addEventListener('click', toggleFold);
   }
   if (refs.pad) bindPad(refs.pad);
+  if (refs.mascot) {
+    refs.mascot.addEventListener('animationend', (e) => {
+      if (e.animationName.startsWith('r-')) refs.mascot.removeAttribute('data-react');
+    });
+  }
   hudKey = '';
   mascotKey = '';
+}
+
+/**
+ * A tall layout can still be half folded when it is a rotated, unfolded screen (laptop posture).
+ * Only narrow screens (folded Duo, regular iPhones) cannot fold, so they get no fold button.
+ */
+function foldButtonWanted(mode, width) {
+  return !(mode === 'compact' && width < 560 && foldChoice !== 'big' && posture() !== 'partiallyOpen');
 }
 
 /** Sizes everything for the current layout, the way Layouts.swift does. */
@@ -245,7 +265,39 @@ function sizeGame() {
 
   if (mode === 'compact') {
     previewCell = 11;
+    // Take the camel out of the flow first so it does not eat into the board's room.
+    const m = refs.mascot;
+    refs.boardArea.appendChild(m);
+    m.classList.add('beside');
     boardView.layout(refs.boardArea.clientWidth, refs.boardArea.clientHeight);
+    const margin = (refs.boardArea.clientWidth - boardView.w) / 2;
+    const beside = margin - 4 >= 56;
+    if (beside) {
+      m.style.right = px(Math.max(0, (margin - Math.min(margin - 4, 110)) / 2));
+      m.dataset.size = Math.round(Math.min(margin - 4, 110));
+    } else {
+      refs.scoreBox.before(m);
+      m.classList.remove('beside');
+      m.style.right = '';
+      m.dataset.size = 52;
+    }
+    $('game').classList.toggle('narrow-hud', !beside);
+    return;
+  }
+
+  if (mode === 'laptopbig') {
+    // Big board over the fold, slim one-row pad along the bottom edge.
+    const padH = 64, spacing = 8, minSide = 92;
+    const cell = fitCell(W - (minSide + spacing) * 2, H - padH - spacing);
+    const [bw, bh] = boardFrame(cell);
+    const side = (W - bw) / 2 - spacing;
+    previewCell = Math.floor(Math.min(cell * 0.4, 14));
+    boardView.setCell(cell);
+    $('game').style.setProperty('--slim-h', px(padH));
+    for (const s of [refs.sideL, refs.sideR]) { s.style.width = px(side); s.style.height = px(bh); }
+    sizeColumn(refs.hold, 1);
+    sizeColumn(refs.next, 4);
+    refs.mascot.dataset.size = Math.round(Math.min(side * 0.95, 96));
     return;
   }
 
@@ -259,7 +311,7 @@ function sizeGame() {
     for (const s of [refs.sideL, refs.sideR]) { s.style.width = px(side); s.style.height = px(bh); }
     sizeColumn(refs.hold, 1);
     sizeColumn(refs.next, 5);
-    if (refs.mascot) refs.mascot.dataset.size = Math.round(Math.min(cell * 2.2, side * 0.8));
+    if (refs.mascot) refs.mascot.dataset.size = Math.round(Math.min(cell * 3.2, side * 0.9));
     return;
   }
 
@@ -272,7 +324,7 @@ function sizeGame() {
     $('game').style.setProperty('--page', px(page));
     $('game').style.setProperty('--gutter', px(gutter));
     $('game').style.setProperty('--pad', px(Math.min(78, (page - 32) / 3)));
-    refs.mascot.dataset.size = 44;
+    refs.mascot.dataset.size = 64;
     return;
   }
 
@@ -290,7 +342,7 @@ function sizeGame() {
   for (const s of [refs.sideL, refs.sideR]) { s.style.width = px(side); s.style.height = px(bh); }
   sizeColumn(refs.hold, 1);
   sizeColumn(refs.next, 4);
-  refs.mascot.dataset.size = Math.round(Math.min(side * 0.7, 72));
+  refs.mascot.dataset.size = Math.round(Math.min(side * 0.9, 110));
 }
 
 /** Gives a vertical preview canvas room for `count` pieces. */
@@ -308,7 +360,10 @@ function layout() {
   }
   const [W, H] = contentBox($('game'));
   const mode = chooseMode(W, H, settings.layout, foldChoice);
-  if (mode !== layoutMode || !refs.boardArea || !refs.boardArea.isConnected) {
+  // Rebuild on a new layout, and also when the fold button should appear or go away
+  // (e.g. a rotated, unfolded Duo folding shut stays 'compact' but loses its fold button).
+  const foldChanged = refs.boardArea && !!refs.fold !== foldButtonWanted(mode, W);
+  if (mode !== layoutMode || !refs.boardArea || !refs.boardArea.isConnected || foldChanged) {
     releaseAll();
     buildGame(mode);
   }
@@ -403,8 +458,8 @@ function drawPieces(c, pieces, vertical) {
   }
 }
 
-const isVertical = () => layoutMode === 'wide' || layoutMode === 'laptop';
-const nextCount = () => ({ compact: 3, wide: 5, tabletop: 4, laptop: 4 })[layoutMode] ?? 3;
+const isVertical = () => layoutMode === 'wide' || layoutMode === 'laptop' || layoutMode === 'laptopbig';
+const nextCount = () => ({ compact: 3, wide: 5, tabletop: 4, laptop: 4, laptopbig: 4 })[layoutMode] ?? 3;
 
 function drawHold() {
   const pieces = game.holdPiece ? [game.holdPiece] : [];
@@ -460,28 +515,76 @@ function updateHUD(force = false) {
 
 // MARK: Mascot
 
-/** The camel hops and grins on every line clear, naps while paused and gets dizzy on game over. */
+/**
+ * The camel acts out what happens on the board: it looks toward moves, wiggles on rotations,
+ * squashes on hard drops, hops and grins on clears, spins on big clears, gets nervous when the
+ * stack is high, naps while paused and gets dizzy on game over. Same rules as the iOS app.
+ */
 function cheer() {
   celebrateUntil = performance.now() + 1200;
+}
+
+/** The most exciting thing among one update's events, as a CSS reaction name. */
+function strongestReaction(events) {
+  let best = null;
+  const offer = (rank, name) => { if (!best || rank > best.rank) best = { rank, name }; };
+  for (const e of events) {
+    if (e.kind === 'moved') offer(0, lastMoveDir < 0 ? 'move-left' : 'move-right');
+    else if (e.kind === 'rotated') offer(1, 'rotate');
+    else if (e.kind === 'held') offer(2, 'hold');
+    else if (e.kind === 'hardDropped') offer(3, 'drop');
+    else if (e.kind === 'cleared' && e.clear.lines > 0) {
+      const big = e.clear.lines >= 4 || e.clear.spin !== 'none' || e.clear.perfectClear;
+      offer(big ? 6 : 4, big ? 'big' : `clear${e.clear.lines}`);
+    } else if (e.kind === 'levelUp') offer(5, 'level');
+  }
+  return best?.name ?? null;
+}
+
+/** Restarts the matching CSS animation (see `.mascot[data-react]` in style.css). */
+function react(name) {
   const m = refs.mascot;
-  if (!m || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  m.classList.remove('hop');
+  if (!m || reducedMotion()) return;
+  if (name.startsWith('move')) {
+    lookDir = name === 'move-left' ? -1 : 1;
+    lookUntil = performance.now() + 800;
+  }
+  m.removeAttribute('data-react');
   void m.offsetWidth; // restart the animation
-  m.classList.add('hop');
+  m.dataset.react = name;
+  // animationend may not arrive (hidden tab); never leave the camel stuck in a reaction.
+  clearTimeout(reactTimer);
+  reactTimer = setTimeout(() => m.removeAttribute('data-react'), 1200);
+}
+let reactTimer = 0;
+
+/** A locked block sits in the top six visible rows. */
+function stackReachesTop() {
+  for (let y = HIDDEN_ROWS; y < HIDDEN_ROWS + 6; y++) {
+    if (game.board.cells[y].some((c) => c !== null)) return true;
+  }
+  return false;
 }
 
 function updateMascot(force = false) {
   const m = refs.mascot;
   if (!m || !game) return;
+  const now = performance.now();
+  const danger = game.status === 'playing' && stackReachesTop();
   let mood = 'idle';
   if (game.status === 'paused') mood = 'sleepy';
   else if (game.status === 'gameOver') mood = 'dizzy';
-  else if (game.status === 'finished' || performance.now() < celebrateUntil) mood = 'happy';
+  else if (game.status === 'finished' || now < celebrateUntil) mood = 'happy';
+  else if (danger) mood = 'worried';
+  const still = reducedMotion();
+  const look = !still && now < lookUntil ? lookDir : 0;
+  const blink = !still && (mood === 'idle' || mood === 'worried') && now % 3700 < 140;
   const size = Number(m.dataset.size) || 60;
-  const key = `${mood}|${size}`;
+  const key = `${mood}|${size}|${look}|${blink}`;
+  m.classList.toggle('shiver', danger && !still);
   if (key === mascotKey && !force) return;
   mascotKey = key;
-  drawCamel(m, size, mood);
+  drawCamel(m, size, mood, { look, blink });
   m.classList.toggle('breathe', mood !== 'dizzy');
 }
 
@@ -647,7 +750,7 @@ function velocity() {
 }
 
 function gestureZone() {
-  return layoutMode === 'tabletop' || layoutMode === 'laptop' ? refs.boardArea : $('game');
+  return layoutMode === 'tabletop' || layoutMode === 'laptop' || layoutMode === 'laptopbig' ? refs.boardArea : $('game');
 }
 
 function onPointerDown(e) {
