@@ -10,6 +10,19 @@ App Store에는 올리지 않고, 맥에 iPhone을 연결해 직접 설치해서
 | `GameCore/` | UI와 분리된 게임 엔진(Swift 패키지): 규칙, 회전, 점수, 7-bag, 모드 |
 | `CamelDrop/` | iOS 앱. 프로젝트 파일은 `project.yml`에서 생성 (`cd CamelDrop && xcodegen generate`) |
 
+## 웹앱 (iPhone Safari PWA)
+
+`web/` 폴더는 같은 게임을 HTML/JavaScript로 옮긴 버전이다. 빌드 단계 없이 그대로 배포된다.
+
+- 주소: https://at24hz.github.io/camel-drop/
+- iPhone Safari에서 열고 공유 버튼 → **홈 화면에 추가**하면 전체화면 앱처럼 실행되고 오프라인에서도 된다.
+- `main`에 `web/` 변경을 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 자동으로 배포한다.
+- 파일을 바꾸면 `web/sw.js`의 `VERSION`을 올린다. 설치된 앱은 다음 실행 때 새 버전을 받는다.
+- 로컬 실행: `web/` 폴더를 아무 정적 서버로 연다. 예: `npx serve web`
+- 조작: 좌우로 끌기 이동, 화면 왼쪽/오른쪽 탭 회전, 천천히 아래로 끌기 소프트 드롭, 아래로 튕기기 하드 드롭, 위로 튕기기 보관.
+- 효과 확인용 데모 보드: 주소 끝에 `#demo`를 붙이고 마라톤을 시작한다.
+- 앱과 다른 점: iOS Safari는 진동 API가 없어 진동이 없다. iPhone Duo 접힘 레이아웃은 세로 화면 하나로 통일했다.
+
 ## 테스트
 
 ```bash

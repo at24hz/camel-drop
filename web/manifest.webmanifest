@@ -1,0 +1,17 @@
+{
+  "name": "Camel Drop",
+  "short_name": "Camel Drop",
+  "description": "젤리를 쌓고, 모래언덕을 넘어요. 귀여운 낙하 블록 퍼즐.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#221544",
+  "theme_color": "#221544",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
