@@ -116,6 +116,7 @@ function startGame(key) {
   celebrateUntil = 0;
   boardView.effects = [];
   boardView.popups = [];
+  boardView.boardBefore = null;
   showScreen('game');
   publish();
 }
@@ -187,7 +188,9 @@ function publish() {
     const reaction = strongestReaction(events);
     if (reaction) react(reaction);
   }
-  boardView.boardBefore = game.board.clone();
+  // The board changes only when something happened (a lock), so copy it then, not every frame.
+  // Clear effects read this copy to color the rows that were just removed.
+  if (events.length || !boardView.boardBefore) boardView.boardBefore = game.board.clone();
   updateHUD();
   if (!result && (game.status === 'gameOver' || game.status === 'finished')) finishRun();
   updateMascot();
@@ -740,6 +743,9 @@ function bindPad(pad) {
  */
 const touch = { id: null };
 
+/** Finger travel, in cells, that moves the piece one column. */
+const DRAG_STEP = 0.65;
+
 function velocity() {
   const s = touch.samples;
   const last = s[s.length - 1];
@@ -783,7 +789,8 @@ function onPointerMove(e) {
   if (game.status !== 'playing') return;
   const cell = boardView.cell || 20;
   const dx = e.clientX - touch.x0, dy = e.clientY - touch.y0;
-  const target = Math.trunc(dx / cell);
+  // A column per DRAG_STEP of a cell, so the piece keeps up with the finger.
+  const target = Math.trunc(dx / (cell * DRAG_STEP));
   while (touch.columns < target) { perform('moveRight'); touch.columns++; }
   while (touch.columns > target) { perform('moveLeft'); touch.columns--; }
   const [, vy] = velocity();
@@ -804,11 +811,11 @@ function onPointerUp(e) {
   const dx = e.clientX - touch.x0, dy = e.clientY - touch.y0;
   const [vx, vy] = velocity();
   const duration = (performance.now() - touch.t0) / 1000;
-  if (Math.hypot(dx, dy) < 12 && duration < 0.35) {
+  if (touch.columns === 0 && Math.hypot(dx, dy) < Math.min(16, cell * DRAG_STEP) && duration < 0.3) {
     perform(e.clientX < touch.mid ? 'rotateCCW' : 'rotateCW');
-  } else if (vy > 1100 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy > cell) {
+  } else if (vy > 750 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy > cell * 0.6) {
     perform('hardDrop');
-  } else if (vy < -900 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy < -cell) {
+  } else if (vy < -750 && Math.abs(vy) > Math.abs(vx) * 1.5 && dy < -cell * 0.6) {
     perform('hold');
   }
 }

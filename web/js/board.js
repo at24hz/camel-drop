@@ -413,9 +413,11 @@ export class BoardView {
       }
     }
     if (game.active) {
+      // Slide smoothly between rows instead of jumping a whole cell at each gravity step.
+      const fall = game.fallProgress * cell;
       for (const [x, y] of pieceCells(game.active)) {
         if (y < HIDDEN_ROWS) continue;
-        ctx.drawImage(blockSprite(game.active.type, px), this.ox + x * cell, this.oy + (y - HIDDEN_ROWS) * cell, cell, cell);
+        ctx.drawImage(blockSprite(game.active.type, px), this.ox + x * cell, this.oy + (y - HIDDEN_ROWS) * cell + fall, cell, cell);
       }
     }
 

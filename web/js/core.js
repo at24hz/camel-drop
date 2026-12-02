@@ -240,6 +240,14 @@ export class Game {
     return !!this.active && !this.board.fits(moved(this.active, 0, 1));
   }
 
+  /** How far (0..1) the active piece has fallen toward the next row; only for drawing. */
+  get fallProgress() {
+    if (this.status !== 'playing' || !this.active || this.isOnGround) return 0;
+    const base = gravityInterval(this.level);
+    const interval = this.isSoftDropping ? base / this.config.softDropFactor : base;
+    return Math.min(this.gravityTimer / interval, 1);
+  }
+
   drainEvents() {
     const e = this.events;
     this.events = [];
