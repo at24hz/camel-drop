@@ -88,6 +88,10 @@ struct Jelly: View {
 }
 
 struct Icon: View {
+    /// Android "maskable" variant: the launcher crops icons to a circle or squircle, keeping only
+    /// the middle 80%, so the scene shrinks toward the center while the sky still fills the square.
+    var maskable = false
+
     var body: some View {
         ZStack {
             LinearGradient(colors: [rgb(0x221544), rgb(0x5B2A6E)], startPoint: .top, endPoint: .bottom)
@@ -97,6 +101,18 @@ struct Icon: View {
                     .frame(width: CGFloat(6 + (i * 7) % 9))
                     .position(x: CGFloat((i * 173) % 1000 + 12), y: CGFloat((i * 97) % 380 + 40))
             }
+            if maskable {
+                // Full-size dunes behind the shrunken ones, so the sand still reaches the edges.
+                Ellipse().fill(rgb(0xE89A6B).opacity(0.35)).frame(width: 1700, height: 560).position(x: 260, y: 1080)
+                Ellipse().fill(rgb(0xE89A6B).opacity(0.45)).frame(width: 1600, height: 500).position(x: 860, y: 1130)
+            }
+            scene.scaleEffect(maskable ? 0.66 : 1, anchor: UnitPoint(x: 0.5, y: 0.5))
+        }
+        .frame(width: 1024, height: 1024)
+    }
+
+    private var scene: some View {
+        ZStack {
             // Dunes.
             Ellipse().fill(rgb(0xE89A6B).opacity(0.45)).frame(width: 1500, height: 520).position(x: 300, y: 1060)
             Ellipse().fill(rgb(0xE89A6B).opacity(0.7)).frame(width: 1400, height: 460).position(x: 820, y: 1120)
@@ -115,9 +131,12 @@ struct Icon: View {
     }
 }
 
-let output = CommandLine.arguments.dropFirst().first ?? "AppIcon.png"
+// Usage: swift tools/make_icon.swift [output.png] [--maskable]
+let args = CommandLine.arguments.dropFirst()
+let output = args.first { !$0.hasPrefix("--") } ?? "AppIcon.png"
+let maskable = args.contains("--maskable")
 MainActor.assumeIsolated {
-    let renderer = ImageRenderer(content: Icon())
+    let renderer = ImageRenderer(content: Icon(maskable: maskable))
     renderer.scale = 1
     guard let cg = renderer.cgImage else { fatalError("render failed") }
     let rep = NSBitmapImageRep(cgImage: cg)

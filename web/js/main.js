@@ -95,6 +95,39 @@ function showScreen(name) {
     layoutMode = null; // rebuild for the current size
     layout();
   }
+  syncBackGuard();
+}
+
+// MARK: Back button
+// Android's back button (and back gesture) would close the installed app mid-game. While a game
+// or the settings sheet is on screen, one extra history entry catches it instead: back closes
+// settings, pauses a running game, and from a paused or finished game goes to the menu.
+
+let ignoreNextPop = false;
+
+function syncBackGuard() {
+  const wanted = screen === 'game' || !$('settings').classList.contains('hidden');
+  const present = !!(history.state && history.state.camelGuard);
+  if (wanted && !present) {
+    history.pushState({ camelGuard: true }, '');
+  } else if (!wanted && present) {
+    // Left by an on-screen button; drop the extra entry so back exits the app as usual.
+    ignoreNextPop = true;
+    history.back();
+  }
+}
+
+function onBack() {
+  if (ignoreNextPop) { ignoreNextPop = false; return; }
+  if (!$('settings').classList.contains('hidden')) {
+    closeSettings();
+  } else if (screen === 'game' && game && game.status === 'playing') {
+    pauseGame();
+    syncBackGuard();
+  } else if (screen === 'game') {
+    game = null;
+    showScreen('title');
+  }
 }
 
 // MARK: Game control
@@ -655,6 +688,7 @@ function openSettings() {
     : '이 브라우저는 지원 안 함 (책 버튼을 써 주세요)';
   $('settings').classList.remove('hidden');
   $('close-settings').focus({ preventScroll: true });
+  syncBackGuard();
 }
 
 function refreshSettingLabels() {
@@ -670,6 +704,7 @@ function refreshSettingLabels() {
 function closeSettings() {
   $('settings').classList.add('hidden');
   if (screen === 'title') buildTitle();
+  syncBackGuard();
 }
 
 function bindSettings() {
@@ -881,6 +916,7 @@ function boot() {
 
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
+  window.addEventListener('popstate', onBack);
 
   // iOS only allows audio after a user gesture.
   const unlock = () => {
