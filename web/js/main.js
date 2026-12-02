@@ -5,7 +5,7 @@ import { BoardView, fitCell, boardFrame } from './board.js';
 import { drawDesert, drawCamel, drawMiniPiece, clearSpriteCaches, shaded } from './art.js';
 import { settings, MODE_INFO, Records, clock } from './settings.js';
 import { sound } from './sound.js';
-import { buildLayout, chooseMode, watchPosture, postureSupported } from './layout.js';
+import { buildLayout, chooseMode, watchPosture, postureSupported, posture, BOOK_ICON, BIG_ICON } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const dprOf = () => window.devicePixelRatio || 1;
@@ -33,8 +33,11 @@ let layoutMode = null;
 let refs = {};
 /** Mini-piece cell size (CSS px) for the hold and next previews in this layout. */
 let previewCell = 11;
-/** Set by the fold button; cleared when the screen size really changes (fully folded or opened). */
-let foldOverride = false;
+/**
+ * Set by the fold button: 'fold' (use the half-open layouts) or 'big' (a big board even though
+ * the device is half open). Cleared when the screen size really changes (fully folded or opened).
+ */
+let foldChoice = null;
 let foldSize = null;
 /** Until then the mascot looks happy after a line clear. */
 let celebrateUntil = 0;
@@ -210,11 +213,24 @@ function buildGame(mode) {
   refs = buildLayout($('game'), mode);
   refs.boardArea.appendChild(boardView.canvas);
   refs.pause.addEventListener('click', togglePause);
+  // The laptop board is limited by the height of the upright half: trim the top and bottom padding.
+  $('game').classList.toggle('tight', mode === 'laptop');
+  // A tall layout can still be half folded when it is a rotated, unfolded screen (laptop posture).
+  // Only narrow screens (folded Duo, regular iPhones) cannot fold, so they get no fold button.
+  if (refs.fold && mode === 'compact' && contentBox($('game'))[0] < 560
+      && foldChoice !== 'big' && posture() !== 'partiallyOpen') {
+    refs.fold.remove();
+    refs.fold = null;
+  }
   if (refs.fold) {
-    const folded = mode === 'tabletop' || mode === 'laptop';
-    refs.fold.classList.toggle('active', folded);
-    refs.fold.setAttribute('aria-pressed', String(folded));
-    refs.fold.setAttribute('aria-label', folded ? '펼친 화면으로 돌아가기' : '반쯤 접은 화면으로 바꾸기');
+    const half = mode === 'tabletop' || mode === 'laptop';
+    // In a half-open layout the button offers a big board; on a big board while still
+    // half open it offers the button pad back; otherwise it is the manual fold switch.
+    const backToPad = !half && (foldChoice === 'big' || posture() === 'partiallyOpen');
+    refs.fold.classList.toggle('pill', half || backToPad);
+    refs.fold.innerHTML = half ? `${BIG_ICON}<span>크게</span>` : backToPad ? `${BOOK_ICON}<span>패드</span>` : BOOK_ICON;
+    refs.fold.setAttribute('aria-pressed', String(half));
+    refs.fold.setAttribute('aria-label', half ? '보드 크게 보기' : backToPad ? '버튼 패드 화면으로' : '반쯤 접은 화면으로 바꾸기');
     refs.fold.addEventListener('click', toggleFold);
   }
   if (refs.pad) bindPad(refs.pad);
@@ -260,8 +276,8 @@ function sizeGame() {
     return;
   }
 
-  // laptop
-  const gutter = 40, spacing = 12, minSide = 110;
+  // laptop: a thinner fold gutter, since the upright half's height is what limits the board.
+  const gutter = 24, spacing = 12, minSide = 110;
   const page = (H - gutter) / 2;
   const cell = fitCell(W - (minSide + spacing) * 2, page);
   const [bw, bh] = boardFrame(cell);
@@ -291,7 +307,7 @@ function layout() {
     return;
   }
   const [W, H] = contentBox($('game'));
-  const mode = chooseMode(W, H, settings.layout, foldOverride);
+  const mode = chooseMode(W, H, settings.layout, foldChoice);
   if (mode !== layoutMode || !refs.boardArea || !refs.boardArea.isConnected) {
     releaseAll();
     buildGame(mode);
@@ -311,9 +327,10 @@ function toggleFold() {
   if (settings.layout !== 'auto') {
     // A layout picked in Settings wins; tapping the button goes back to automatic.
     settings.layout = 'auto';
-    foldOverride = false;
+    foldChoice = null;
   } else {
-    foldOverride = !foldOverride;
+    const half = layoutMode === 'tabletop' || layoutMode === 'laptop';
+    foldChoice = half ? 'big' : 'fold';
   }
   foldSize = [window.innerWidth, window.innerHeight];
   const before = layoutMode;
@@ -323,13 +340,13 @@ function toggleFold() {
 
 /** Keeps the fold setting through a rotation; drops it when the screen size really changes. */
 function checkFoldSize() {
-  if (!foldOverride || !foldSize) return;
+  if (!foldChoice || !foldSize) return;
   const [w, h] = [window.innerWidth, window.innerHeight];
   const close = (a, b) => Math.abs(a - b) <= Math.max(a, b) * 0.06;
   const same = close(w, foldSize[0]) && close(h, foldSize[1]);
   const rotated = close(w, foldSize[1]) && close(h, foldSize[0]);
   if (same || rotated) foldSize = [w, h];
-  else { foldOverride = false; foldSize = null; }
+  else { foldChoice = null; foldSize = null; }
 }
 
 // MARK: HUD

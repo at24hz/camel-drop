@@ -217,7 +217,27 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
   color: var(--cream);
 }
 .fold-btn svg { width: 20px; height: 20px; }
-.fold-btn.active { background: linear-gradient(135deg, #FFD93D, #FF9F45); border-color: transparent; color: #fff; box-shadow: 0 2px 5px rgba(255, 159, 69, 0.5); }
+/* Big-board / button-pad switch while half open: a labeled pill so it is easy to find. */
+.fold-btn.pill {
+  width: auto;
+  padding: 0 11px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #FFD93D, #FF9F45);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 2px 5px rgba(255, 159, 69, 0.5);
+}
+.fold-btn.pill svg { width: 14px; height: 14px; }
+/* Laptop layout: thinnest top and bottom padding (see sizeGame). */
+#game.tight {
+  padding-top: calc(var(--safe-top) + 2px);
+  padding-bottom: calc(var(--safe-bottom) + 2px);
+}
 .status-line b { color: rgba(255, 255, 255, 0.75); font-weight: 700; }
 
 /* Button pad. */

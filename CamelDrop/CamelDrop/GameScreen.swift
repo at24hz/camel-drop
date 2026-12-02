@@ -10,6 +10,8 @@ struct GameScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var posture: HingePosture = .unavailable
     @State private var showSettings = false
+    /// While half open: use the whole screen for a big board instead of the button-pad layout.
+    @State private var bigBoard = false
     private let onExit: () -> Void
 
     init(config: GameConfig, onExit: @escaping () -> Void) {
@@ -27,21 +29,25 @@ struct GameScreen: View {
             // Content stays inside the safe area: the folded iPhone Duo keeps a system
             // vertical bar on one side, and nothing the player touches belongs under it.
             GeometryReader { geo in
-                let area = CGSize(width: geo.size.width - 24, height: geo.size.height - 16)
+                let mode = ScreenMode(size: geo.size, posture: posture, bigBoard: bigBoard)
+                // The laptop layout is limited by the height of the upright half, so it gets
+                // the thinnest top and bottom padding.
+                let area = CGSize(width: geo.size.width - 24, height: geo.size.height - (mode == .laptop ? 4 : 16))
+                let toggle = posture == .partiallyOpen ? BoardToggle(isBig: bigBoard, action: toggleBigBoard) : nil
                 Group {
-                    switch ScreenMode(size: geo.size, posture: posture) {
+                    switch mode {
                     case .compact:
                         CompactLayout(controller: controller, scene: scene, area: area,
-                                      gesture: dragGesture(cell:width:))
+                                      gesture: dragGesture(cell:width:), boardToggle: toggle)
                     case .wide:
                         WideLayout(controller: controller, scene: scene, area: area,
-                                   gesture: dragGesture(cell:width:))
+                                   gesture: dragGesture(cell:width:), boardToggle: toggle)
                     case .tabletop:
                         TabletopLayout(controller: controller, scene: scene, area: area,
-                                       gesture: dragGesture(cell:width:))
+                                       gesture: dragGesture(cell:width:), boardToggle: toggle)
                     case .laptop:
                         LaptopLayout(controller: controller, scene: scene, area: area,
-                                     gesture: dragGesture(cell:width:))
+                                     gesture: dragGesture(cell:width:), boardToggle: toggle)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -64,10 +70,17 @@ struct GameScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { controller.pause() }
         }
-        .onChange(of: posture) { _, _ in
+        .onChange(of: posture) { _, newPosture in
+            // The big-board choice belongs to this half-open session; folding or opening fully resets it.
+            if newPosture != .partiallyOpen { bigBoard = false }
             // The layout jumps while the device folds; give the player a beat to re-grip.
             controller.suspend(for: 0.6)
         }
+    }
+
+    private func toggleBigBoard() {
+        bigBoard.toggle()
+        controller.suspend(for: 0.6)
     }
 
     // MARK: Touch controls

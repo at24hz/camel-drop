@@ -15,8 +15,9 @@ enum ScreenMode: Equatable {
     /// Half-open like a laptop (fold runs side to side): board on the upright half, pad on the flat half.
     case laptop
 
-    init(size: CGSize, posture: HingePosture) {
-        if posture == .partiallyOpen {
+    /// `bigBoard`: the player asked to ignore the fold and use the whole screen for a bigger board.
+    init(size: CGSize, posture: HingePosture, bigBoard: Bool = false) {
+        if posture == .partiallyOpen, !bigBoard {
             // The fold runs across the shorter middle of the window.
             self = size.width > size.height ? .tabletop : .laptop
         } else if size.height / max(size.width, 1) >= 1.3 {
@@ -60,6 +61,8 @@ struct CompactLayout: View {
     let scene: BoardScene
     let area: CGSize
     let gesture: BoardGesture
+    /// Shown only while the device is half open.
+    var boardToggle: BoardToggle? = nil
 
     private let headerHeight: CGFloat = 62
     private let spacing: CGFloat = 8
@@ -81,7 +84,10 @@ struct CompactLayout: View {
                         .minimumScaleFactor(0.7)
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                HStack(spacing: 8) {
+                    if let boardToggle { BoardSizeButton(toggle: boardToggle) }
+                    PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                }
             }
             .frame(width: area.width, height: headerHeight)
 
@@ -100,6 +106,8 @@ struct WideLayout: View {
     let scene: BoardScene
     let area: CGSize
     let gesture: BoardGesture
+    /// Shown only while the device is half open.
+    var boardToggle: BoardToggle? = nil
 
     private let spacing: CGFloat = 16
 
@@ -129,7 +137,10 @@ struct WideLayout: View {
             Board(scene: scene, cell: cell)
 
             VStack(alignment: .trailing, spacing: 12) {
-                PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                HStack(spacing: 8) {
+                    if let boardToggle { BoardSizeButton(toggle: boardToggle) }
+                    PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                }
                 PiecePanel(title: "다음", pieces: hud.next, cell: preview, dimmed: false)
                 Spacer(minLength: 0)
             }
@@ -149,6 +160,8 @@ struct TabletopLayout: View {
     let scene: BoardScene
     let area: CGSize
     let gesture: BoardGesture
+    /// Shown only while the device is half open.
+    var boardToggle: BoardToggle? = nil
 
     /// Keeps content off the crease.
     private let foldGutter: CGFloat = 40
@@ -172,7 +185,10 @@ struct TabletopLayout: View {
                     }
                     Spacer(minLength: 8)
                     Mascot(cheers: controller.cheers, status: hud.status, size: 44)
+                    HStack(spacing: 8) {
+                    if let boardToggle { BoardSizeButton(toggle: boardToggle) }
                     PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                }
                 }
                 HStack(spacing: 8) {
                     HoldBox(piece: hud.holdPiece, dimmed: !hud.canHold, cell: 13)
@@ -200,9 +216,11 @@ struct LaptopLayout: View {
     let scene: BoardScene
     let area: CGSize
     let gesture: BoardGesture
+    /// Shown only while the device is half open.
+    var boardToggle: BoardToggle? = nil
 
     /// Keeps content off the crease.
-    private let foldGutter: CGFloat = 40
+    private let foldGutter: CGFloat = 24
     private let spacing: CGFloat = 12
 
     var body: some View {
@@ -231,7 +249,10 @@ struct LaptopLayout: View {
                     .gesture(gesture(cell, board.width))
 
                 VStack(alignment: .trailing, spacing: 10) {
+                    HStack(spacing: 8) {
+                    if let boardToggle { BoardSizeButton(toggle: boardToggle) }
                     PauseButton(paused: hud.status == .paused, action: controller.togglePause)
+                }
                     PiecePanel(title: "다음", pieces: Array(hud.next.prefix(4)), cell: preview, dimmed: false)
                     Spacer(minLength: 0)
                 }
@@ -348,6 +369,35 @@ private struct PadButton: View {
 }
 
 // MARK: - Small shared parts
+
+/// Switch between the half-open arrangement (board on one half, button pad on the other)
+/// and a big board that uses the whole screen.
+struct BoardToggle {
+    let isBig: Bool
+    let action: () -> Void
+}
+
+struct BoardSizeButton: View {
+    let toggle: BoardToggle
+
+    var body: some View {
+        Button(action: toggle.action) {
+            HStack(spacing: 4) {
+                Image(systemName: toggle.isBig ? "rectangle.split.1x2" : "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 12, weight: .black))
+                Text(toggle.isBig ? "패드" : "크게")
+                    .font(Theme.rounded(13, .heavy))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .background(LinearGradient(colors: [Color(UIColor(hex: 0xFFD93D)), Color(UIColor(hex: 0xFF9F45))],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+            .shadow(color: Color(UIColor(hex: 0xFF9F45)).opacity(0.5), radius: 5, y: 2)
+        }
+        .accessibilityLabel(toggle.isBig ? "버튼 패드 화면으로" : "보드 크게 보기")
+    }
+}
 
 struct TitleText: View {
     let size: CGFloat
